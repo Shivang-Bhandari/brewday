@@ -1,0 +1,51 @@
+# Brewday workspace. Only wave 0 edits this file; later changes need the owner.
+packages:
+  - apps/*
+  - packages/*
+
+# Every dependency version lives here. package.json files say "catalog:".
+# strict: a package.json may only use versions from this catalog.
+catalogMode: strict
+
+catalog:
+  # App runtime (wave 0 brief, section 4)
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-router: 8.5.4
+  dexie: 4.4.7
+  dexie-react-hooks: 4.4.0
+  zustand: 5.1.0
+  comlink: 4.4.2
+  '@dnd-kit/core': 6.3.1
+  '@dnd-kit/sortable': 10.0.0
+
+  # Build
+  vite: 8.4.2
+  '@vitejs/plugin-react': 6.3.1
+  tailwindcss: 4.3.5
+  '@tailwindcss/vite': 4.3.5
+  vite-plugin-pwa: 2.0.0
+  # 6.0.x, not 7.x: typescript-eslint 8.75 supports TypeScript below 6.1.
+  typescript: 6.0.3
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0
+
+  # Tests
+  vitest: 5.1.2
+  jsdom: 31.2.0
+  '@testing-library/react': 16.3.3
+  # Required peer of @testing-library/react 16.
+  '@testing-library/dom': 10.4.2
+  fake-indexeddb: 6.2.9
+  fast-check: 4.11.0
+  '@playwright/test': 1.66.0
+  '@axe-core/playwright': 4.14.1
+
+  # Lint and format
+  # 9.x, not 10.x: eslint-plugin-jsx-a11y 6.10.2 declares support up to ESLint 9.
+  eslint: 9.39.5
+  typescript-eslint: 8.75.0
+  eslint-plugin-react-hooks: 7.1.1
+  eslint-plugin-jsx-a11y: 6.10.2
+  prettier: 3.10.2
+  dependency-cruiser: 18.9.1

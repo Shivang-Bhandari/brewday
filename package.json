@@ -1,0 +1,35 @@
+{
+  "name": "brewday",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=22.22.2",
+    "pnpm": ">=11.29.1"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @brewday/web dev",
+    "build": "pnpm --filter @brewday/web build",
+    "preview": "pnpm --filter @brewday/web preview",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @brewday/web test:e2e",
+    "lint": "eslint . && pnpm run lint:deps && pnpm run format:check",
+    "lint:deps": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r run typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "contrast": "node tools/contrast.mjs"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-jsx-a11y": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "jsdom": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  }
+}
