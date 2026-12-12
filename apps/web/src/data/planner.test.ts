@@ -312,7 +312,9 @@ describe('readPlanInput', () => {
   it('adds a brewed, locked slot back to its bag so the core does not count it twice', async () => {
     const [a] = await twoBags();
     await addAssignment({ date: TODAY, bagId: a.id });
-    const before = (await readPlanInput(core, db, TODAY)).input.bags.find((s) => s.bag.id === a.id)!;
+    const before = (await readPlanInput(core, db, TODAY)).input.bags.find(
+      (s) => s.bag.id === a.id,
+    )!;
 
     const cmd = createDataCommands({ db, core, planner: noReplan, now: steppingClock() });
     await cmd.logBrewed(TODAY, 0, a.id);
@@ -327,7 +329,9 @@ describe('readPlanInput', () => {
   it('leaves a locked slot that was not brewed alone', async () => {
     const [a] = await twoBags();
     await addAssignment({ date: TODAY, bagId: a.id, locked: true });
-    const before = (await readPlanInput(core, db, TODAY)).input.bags.find((s) => s.bag.id === a.id)!;
+    const before = (await readPlanInput(core, db, TODAY)).input.bags.find(
+      (s) => s.bag.id === a.id,
+    )!;
     expect(before.gramsLeft).toBe(a.gramsTotal);
   });
 
