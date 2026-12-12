@@ -10,7 +10,8 @@ import type { Assignment, Bag, BrewMethod, DayPlan, PlanInput, Settings } from '
 import { ageDays } from '../freshness';
 import { plan } from '.';
 import { improve } from './improve';
-import { buildContext, scoreAssignment } from './score';
+import { HEAVY_DAY_WEIGHT } from './reasons';
+import { buildContext, fitsSlot, scoreAssignment } from './score';
 import { seed } from './seed';
 
 const T = '2026-12-01T07:00:00+05:30';
@@ -230,9 +231,35 @@ describe('planner properties', () => {
         const ctx = buildContext(input);
         const s = seed(ctx);
         const seedScore = scoreAssignment(ctx, s.assign);
-        const best = improve(ctx, s.assign);
+        const best = improve(ctx, s.assign, undefined, s.pinned);
         expect(best.score).toBeGreaterThanOrEqual(seedScore);
         expect(plan(input).score).toBeCloseTo(best.score, 9);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  it('gives every heavy day without a locked cup its best bag in the first cup', () => {
+    fc.assert(
+      fc.property(scenarioArb, (input) => {
+        const ctx = buildContext(input);
+        const s = seed(ctx);
+        const result = plan(input);
+        for (const si of s.pinned) {
+          const sl = ctx.slots[si]!;
+          const day = ctx.days[sl.dayIndex]!;
+          expect(day.weight).toBeGreaterThanOrEqual(HEAVY_DAY_WEIGHT);
+          const picked = result.slots.find((p) => p.date === sl.date && p.slot === sl.slot);
+          const bi = ctx.bags.findIndex((b) => b.id === picked?.bagId);
+          expect(bi).toBe(s.assign[si]);
+          // With one heavy day and no locks, the pin is the day's best bag outright.
+          if (s.pinned.size !== 1 || input.locked.length > 0) continue;
+          const q = ctx.bags[bi]!.quality[sl.dayIndex] ?? 0;
+          for (const b of ctx.bags) {
+            if (!fitsSlot(ctx, b.index, si) || b.doses === 0) continue;
+            expect(b.quality[sl.dayIndex] ?? 0).toBeLessThanOrEqual(q + 1e-12);
+          }
+        }
       }),
       { numRuns: RUNS },
     );

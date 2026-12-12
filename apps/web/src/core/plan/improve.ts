@@ -3,6 +3,7 @@
  * First-improvement hill climbing over two move types, visited in a fixed order:
  *   (a) swap the bags of two unlocked slots,
  *   (b) put another valid bag in one unlocked slot (this also fills an empty slot).
+ * Slots in `pinned` (heavy days' best bag, see seed.ts) are never moved.
  * A move is kept only if it raises the total score by more than EPSILON, so the result never
  * scores below the seed. Stops after a full pass with no gain, or after `maxMoves` tries.
  */
@@ -23,13 +24,14 @@ export function improve(
   ctx: PlanContext,
   start: readonly number[],
   maxMoves: number = MAX_MOVES,
+  pinned: ReadonlySet<number> = new Set(),
 ): ImproveResult {
   const assign = [...start];
   const counts = countByBag(ctx, assign);
   let score = scoreAssignment(ctx, assign);
   let tried = 0;
   let kept = 0;
-  const free = ctx.slots.filter((s) => !s.locked).map((s) => s.index);
+  const free = ctx.slots.filter((s) => !s.locked && !pinned.has(s.index)).map((s) => s.index);
 
   const tryMove = (): boolean => {
     tried += 1;
