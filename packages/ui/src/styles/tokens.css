@@ -1,0 +1,140 @@
+/*
+ * Brewday design tokens, from design system v0.3 (Apple iOS kit style).
+ *
+ * Two themes, each with a light and a dark mode:
+ *   <html data-theme="green-bean">            green bean, light
+ *   <html data-theme="green-bean" class="dark"> green bean, dark
+ *   <html data-theme="guava-plum">            guava-plum, light
+ *   <html data-theme="guava-plum" class="dark"> guava-plum, dark
+ * With no data-theme, green bean is used.
+ *
+ * Token names follow the wave 0 brief (section 9). Extra tokens (action, card,
+ * chip, tab, success) come from the design system.
+ * A value marked TODO(owner) is not given by design system v0.3; it is a
+ * placeholder picked in wave 0 and listed in the wave 0 report.
+ *
+ * Contrast for every text token is computed by `pnpm contrast` (tools/contrast.mjs).
+ */
+
+:root,
+[data-theme='green-bean'] {
+  color-scheme: light;
+  --bg: #f4f1e8;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.72); /* TODO(owner): not in design system v0.3 */
+  --text: #1f3d2b;
+  --text-muted: #55665a;
+  --accent: #8faf7a;
+  --accent-text: #1f3d2b;
+  --danger: #ff3b30; /* TODO(owner): not in design system v0.3 (it says "system red"; this is iOS system red, light) */
+  --success: #34c759; /* TODO(owner): not in design system v0.3 (it says "system green"; this is iOS system green, light) */
+  --border: #dde2d4;
+  --focus: #1f3d2b; /* TODO(owner): not in design system v0.3 */
+
+  /* Primary action button: cherry-tinted glass, white text. */
+  --action: rgba(196, 98, 58, 0.92);
+  --action-text: #ffffff;
+  /* Brew card: solid card with clear glass buttons on it. */
+  --card: #1f3d2b;
+  --card-text: #f4f1e8;
+  --card-sub: #8faf7a;
+  --chip: #dde2d4;
+  --tab: #1f3d2b;
+}
+
+[data-theme='green-bean'].dark,
+.dark [data-theme='green-bean'],
+:root.dark:not([data-theme]) {
+  color-scheme: dark;
+  --bg: #142a1d;
+  --surface: #1f3d2b;
+  --surface-glass: rgba(31, 61, 43, 0.72); /* TODO(owner): not in design system v0.3 */
+  --text: #f4f1e8;
+  --text-muted: #b9c7ae;
+  --accent: #8faf7a;
+  --accent-text: #142a1d; /* TODO(owner): not in design system v0.3 (no ink given for accent in dark mode) */
+  --danger: #ff453a; /* TODO(owner): not in design system v0.3 (iOS system red, dark) */
+  --success: #30d158; /* TODO(owner): not in design system v0.3 (iOS system green, dark) */
+  --border: #2c4a37;
+  --focus: #f4f1e8; /* TODO(owner): not in design system v0.3 */
+
+  --action: rgba(196, 98, 58, 0.92);
+  --action-text: #ffffff;
+  --card: #1f3d2b;
+  --card-text: #f4f1e8;
+  --card-sub: #8faf7a;
+  --chip: #2c4a37;
+  --tab: #8faf7a;
+}
+
+[data-theme='guava-plum'] {
+  color-scheme: light;
+  --bg: #faf0f2;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.72); /* TODO(owner): not in design system v0.3 */
+  --text: #2e1b27;
+  --text-muted: #6b5562;
+  /* Guava never carries text in light mode: use it as a fill with --accent-text on it. */
+  --accent: #f2878e;
+  --accent-text: #2e1b27;
+  --danger: #ff3b30; /* TODO(owner): not in design system v0.3 (iOS system red, light) */
+  --success: #34c759; /* TODO(owner): not in design system v0.3 (iOS system green, light) */
+  --border: #e6d3dd;
+  --focus: #6e3a5c; /* TODO(owner): not in design system v0.3 */
+
+  /* Primary action button: plum glass, white text. */
+  --action: rgba(110, 58, 92, 0.9);
+  --action-text: #ffffff;
+  --card: #ffffff;
+  --card-text: #2e1b27;
+  --card-sub: #6b5562;
+  --chip: #ebd3e0;
+  --tab: #6e3a5c;
+}
+
+[data-theme='guava-plum'].dark,
+.dark [data-theme='guava-plum'] {
+  color-scheme: dark;
+  --bg: #1c1219;
+  --surface: #30202b;
+  --surface-glass: rgba(48, 32, 43, 0.72); /* TODO(owner): not in design system v0.3 */
+  --text: #f6e9f0;
+  --text-muted: #c9b3c0;
+  --accent: #f2878e;
+  --accent-text: #2e1b27;
+  --danger: #ff453a; /* TODO(owner): not in design system v0.3 (iOS system red, dark) */
+  --success: #30d158; /* TODO(owner): not in design system v0.3 (iOS system green, dark) */
+  --border: #43303c;
+  --focus: #d7a6c6; /* TODO(owner): not in design system v0.3 */
+
+  /* Primary action button: guava glass, dark text. */
+  --action: rgba(242, 135, 142, 0.92);
+  --action-text: #2e1b27;
+  --card: #30202b;
+  --card-text: #f6e9f0;
+  --card-sub: #d7a6c6;
+  --chip: #43303c;
+  --tab: #f2878e;
+}
+
+/* Scales shared by every theme. */
+:root {
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --radius-pill: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Never ship SF Pro files: the system stack picks SF Pro on Apple devices. */
+  --font-ui:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  /* Fraunces 600, self-hosted by the app (apps/web/public/fonts). Never below 20px. */
+  --font-display-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+}
