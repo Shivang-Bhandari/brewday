@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build and dev output
+dist/
+dev-dist/
+*.tsbuildinfo
+.vite/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Phase 2 (Cloudflare)
+.wrangler/
+
+# Python caches from the harness scripts
+__pycache__/
+*.pyc
+
+# Local scratch space (never committed)
+.scratch/
+
+# Editors and OS
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
