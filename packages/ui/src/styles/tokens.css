@@ -40,6 +40,10 @@
   --card-sub: #8faf7a;
   --chip: #dde2d4;
   --tab: #1f3d2b;
+  /* Button on the brew card (wave 1, package 4). Green bean's card is solid leaf,
+     so its button is clear glass: white 18% with paper text (design system 3a). */
+  --card-action: rgba(255, 255, 255, 0.18);
+  --card-action-text: #f4f1e8;
 }
 
 [data-theme='green-bean'].dark,
@@ -65,6 +69,8 @@
   --card-sub: #8faf7a;
   --chip: #2c4a37;
   --tab: #8faf7a;
+  --card-action: rgba(255, 255, 255, 0.18);
+  --card-action-text: #f4f1e8;
 }
 
 [data-theme='guava-plum'] {
@@ -90,6 +96,10 @@
   --card-sub: #6b5562;
   --chip: #ebd3e0;
   --tab: #6e3a5c;
+  /* Guava-plum's card is white with a border, not a solid colour card, so the design
+     system draws its button with the action glass (plum in light, guava in dark). */
+  --card-action: rgba(110, 58, 92, 0.9);
+  --card-action-text: #ffffff;
 }
 
 [data-theme='guava-plum'].dark,
@@ -115,6 +125,8 @@
   --card-sub: #d7a6c6;
   --chip: #43303c;
   --tab: #f2878e;
+  --card-action: rgba(242, 135, 142, 0.92);
+  --card-action-text: #2e1b27;
 }
 
 /* Scales shared by every theme. */

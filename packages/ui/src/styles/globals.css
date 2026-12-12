@@ -5,6 +5,7 @@
  */
 @import 'tailwindcss';
 @import './tokens.css';
+@import './components.css';
 
 @source '../../../../apps/web/src';
 @source '../';
@@ -33,6 +34,8 @@
   --color-card-sub: var(--card-sub);
   --color-chip: var(--chip);
   --color-tab: var(--tab);
+  --color-card-action: var(--card-action);
+  --color-card-action-text: var(--card-action-text);
   --color-white: #ffffff;
   --color-black: #000000;
 
@@ -86,10 +89,14 @@
 /*
  * Liquid Glass. Design system v0.3: every button is glass.
  * - glass: clear glass, for buttons on a solid colour card (the brew card).
+ * - glass-card: the brew card's button; clear glass in green bean, action glass in guava-plum.
  * - glass-action: theme-tinted glass for the one primary button on a screen.
+ * - glass-tint: chip-tinted glass for secondary buttons ("surface or chip fill").
  * - glass-surface: frosted panel for the tab bar and sheets.
  * - glass-solid: solid fallback, same shape, no blur.
- * Browsers without backdrop-filter get a more opaque background automatically.
+ * Browsers without backdrop-filter, and people who set prefers-reduced-transparency,
+ * get an opaque background of the same colour (the tint painted over the solid colour
+ * below it), with no blur.
  */
 @utility glass {
   background: rgba(255, 255, 255, 0.18);
@@ -102,6 +109,31 @@
   backdrop-filter: blur(12px) saturate(160%);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: rgba(255, 255, 255, 0.32);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)) var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@utility glass-card {
+  background: var(--card-action);
+  color: var(--card-action-text);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: linear-gradient(var(--card-action), var(--card-action)) var(--card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: linear-gradient(var(--card-action), var(--card-action)) var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -117,6 +149,35 @@
     0 4px 14px rgba(0, 0, 0, 0.18);
   -webkit-backdrop-filter: blur(12px) saturate(160%);
   backdrop-filter: blur(12px) saturate(160%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: linear-gradient(var(--action), var(--action)) var(--bg);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: linear-gradient(var(--action), var(--action)) var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Secondary buttons: the clear-glass recipe tinted with the theme's chip colour. */
+@utility glass-tint {
+  background: color-mix(in srgb, var(--chip) 82%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--chip);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--chip);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @utility glass-surface {
@@ -126,6 +187,11 @@
   backdrop-filter: blur(20px) saturate(160%);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: var(--surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -150,5 +216,18 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  /* prefers-reduced-motion: animations and transitions finish at once. A tiny
+     duration (not none) keeps animationend firing, which Radix waits for on close. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
