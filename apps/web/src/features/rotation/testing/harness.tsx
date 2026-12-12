@@ -16,6 +16,7 @@ import { makeTestDb, steppingClock, TEST_NOW } from '../../../data/testing/testD
 import type { DataCommands, PlannerService } from '../../../contracts';
 import { RotationDepsContext, type RotationDeps } from '../hooks/deps';
 import { routes } from '../index';
+import { PlanScreen } from '../screens/PlanScreen';
 
 // These tests run the real planner on IndexedDB; give them room on a busy machine.
 configure({ asyncUtilTimeout: 4000 });
@@ -71,7 +72,9 @@ export function makeHarness(now: Date = TEST_NOW): Harness {
 export function renderPlan(deps: RotationDeps) {
   const router = createMemoryRouter(
     [
-      ...routes,
+      // The feature's route, with the screen rendered directly instead of loaded lazily,
+      // so the first render can be checked synchronously.
+      ...routes.map((route) => ({ ...route, element: <PlanScreen /> })),
       { path: 'stock/:bagId', element: <p>Bag page</p> },
       { path: 'stock', element: <p>Beans page</p> },
     ],

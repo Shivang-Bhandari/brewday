@@ -10,11 +10,22 @@
  * - the shell adds an error boundary to every route.
  * - features never import the app or each other.
  */
-import { createElement } from 'react';
+import { createElement, lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 
-import { PlanScreen } from './screens/PlanScreen';
+/*
+ * The screen's code loads on first visit (React.lazy), so it is not in the first-load
+ * bundle (wave 3 brief section 6, 200 KB budget). The service worker precaches it, so it
+ * still opens offline. Tests render PlanScreen directly (see testing/harness.tsx).
+ */
+const PlanScreen = lazy(async () => ({
+  default: (await import('./screens/PlanScreen')).PlanScreen,
+}));
 
 export const routes: RouteObject[] = [
-  { path: 'plan', element: createElement(PlanScreen), handle: { tab: 'plan' } },
+  {
+    path: 'plan',
+    element: createElement(Suspense, { fallback: null }, createElement(PlanScreen)),
+    handle: { tab: 'plan' },
+  },
 ];
