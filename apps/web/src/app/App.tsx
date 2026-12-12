@@ -30,9 +30,18 @@ function PlannerTriggers({ deps }: { deps: ShellDeps }) {
   return null;
 }
 
+/** The router's basename: '/' or the folder the app is served under, with no trailing slash. */
+export function routerBasename(base: string = import.meta.env.BASE_URL): string {
+  const trimmed = base.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
+}
+
 /** The app shell: providers, planner triggers and the router. */
 export function App({ deps = defaultDeps, router, update }: AppProps) {
-  const appRouter = useMemo(() => router ?? createBrowserRouter(createAppRoutes()), [router]);
+  const appRouter = useMemo(
+    () => router ?? createBrowserRouter(createAppRoutes(), { basename: routerBasename() }),
+    [router],
+  );
   return (
     <ShellDepsContext.Provider value={deps}>
       <PlannerTriggers deps={deps} />

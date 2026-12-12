@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlannerService, PlanResult, Settings } from '../contracts';
 import { settings6 } from '../fixtures';
-import { App } from './App';
+import { App, routerBasename } from './App';
 import type { ShellDeps } from './deps';
 import { createAppRoutes } from './routes';
 
@@ -196,5 +196,12 @@ describe('planner triggers', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy();
     await waitFor(() => expect(spy).toHaveBeenCalled());
     spy.mockRestore();
+  });
+});
+
+describe('routerBasename', () => {
+  it('is / at the root and the folder without its trailing slash under one', () => {
+    expect(routerBasename('/')).toBe('/');
+    expect(routerBasename('/brewday/')).toBe('/brewday');
   });
 });

@@ -293,6 +293,9 @@ describe('Bag page', () => {
 
   it('shows the stale warning and a calm banner when a change does not save', async () => {
     const { bag } = await openBag();
+    // addBag starts a replan that writes planMeta when it ends. Wait for it (runs go one
+    // at a time), or it can land after the put below and wipe the test's warning.
+    await h.planner.replan('manual');
     await h.db.planMeta.put({
       id: 'latest',
       warnings: [{ type: 'will_go_stale', bagId: bag.id, dosesWasted: 1 }],

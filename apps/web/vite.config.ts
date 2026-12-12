@@ -6,7 +6,23 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Design system v0.3, green bean light: --bg #F4F1E8, --text #1F3D2B.
 const PAPER = '#f4f1e8';
 
+/**
+ * Where the app is served from. '/' by default; a host that serves it under a folder
+ * (GitHub Pages serves this repo at /brewday/) sets BREWDAY_BASE=/brewday/ at build time.
+ * The manifest, service worker scope, router and asset URLs all follow it.
+ */
+// Read without @types/node, which the app does not depend on.
+const buildEnv =
+  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const BASE = normalizeBase(buildEnv.BREWDAY_BASE ?? '/');
+
+function normalizeBase(value: string): string {
+  const withLead = value.startsWith('/') ? value : `/${value}`;
+  return withLead.endsWith('/') ? withLead : `${withLead}/`;
+}
+
 export default defineConfig({
+  base: BASE,
   resolve: {
     alias: { '@': new URL('./src', import.meta.url).pathname },
   },
@@ -22,21 +38,21 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['fonts/*.woff2', 'icons/*.png'],
       manifest: {
-        id: '/',
+        id: BASE,
         name: 'Brewday',
         short_name: 'Brewday',
         description: 'Brewday picks which coffee to brew each day from the bags you have.',
         lang: 'en',
-        start_url: '/',
-        scope: '/',
+        start_url: BASE,
+        scope: BASE,
         display: 'standalone',
         theme_color: PAPER,
         background_color: PAPER,
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: `${BASE}icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+          { src: `${BASE}icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
           {
-            src: '/icons/icon-maskable-512.png',
+            src: `${BASE}icons/icon-maskable-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

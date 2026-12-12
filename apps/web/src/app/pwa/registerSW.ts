@@ -29,8 +29,9 @@ function defaultEnv(): RegisterEnv {
         ? navigator.serviceWorker
         : undefined,
     reload: () => window.location.reload(),
-    swUrl: '/sw.js',
-    scope: '/',
+    // BASE_URL is '/' unless the app is built to live under a folder (vite.config.ts).
+    swUrl: `${import.meta.env.BASE_URL}sw.js`,
+    scope: import.meta.env.BASE_URL,
   };
 }
 
