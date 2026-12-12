@@ -211,7 +211,11 @@ describe('Bag page', () => {
     );
     // The last ticked method cannot be unticked.
     const po = within(details).getByRole('checkbox', { name: /Pour-over/ });
-    await waitFor(() => expect((po as HTMLInputElement).checked).toBe(true));
+    // Wait until the screen shows the saved list (AeroPress off), not only Pour-over on:
+    // Pour-over is also ticked while the old "all methods" list is still on screen.
+    const aero = within(details).getByRole('checkbox', { name: /AeroPress/ });
+    await waitFor(() => expect((aero as HTMLInputElement).checked).toBe(false));
+    expect((po as HTMLInputElement).checked).toBe(true);
     fireEvent.click(po);
     await new Promise((r) => setTimeout(r, 20));
     expect((await h.db.bags.get(bag.id))!.methodIds).toEqual([pourOver.id]);

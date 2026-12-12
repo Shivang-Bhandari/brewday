@@ -171,7 +171,10 @@ describe('Settings', () => {
   it('keeps the method sheet open with a banner when saving fails', async () => {
     h.deps.upsertMethod = () => Promise.reject(new Error('nope'));
     await ready();
-    fireEvent.click(within(region('Brew methods')).getByRole('button', { name: 'Add a method' }));
+    // The methods list loads on its own; wait for its button rather than assume it is there.
+    fireEvent.click(
+      await within(region('Brew methods')).findByRole('button', { name: 'Add a method' }),
+    );
     const sheet = await screen.findByRole('dialog', { name: 'Add a method' });
     fireEvent.change(within(sheet).getByLabelText(/^Method name/), {
       target: { value: 'Cold brew' },

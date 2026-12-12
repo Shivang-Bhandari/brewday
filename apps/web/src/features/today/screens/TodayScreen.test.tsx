@@ -489,9 +489,13 @@ describe('empty and broken states', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     });
-    await waitFor(() => expect(screen.queryByText('All your coffees are finished.')).toBeNull());
-    await waitFor(() =>
-      expect(within(card('Kenya AA')).getByText('15 g left, 1 dose')).toBeTruthy(),
+    // Undo writes, then the debounced replan runs; give both time under a full parallel run.
+    await waitFor(() => expect(screen.queryByText('All your coffees are finished.')).toBeNull(), {
+      timeout: 5000,
+    });
+    await waitFor(
+      () => expect(within(card('Kenya AA')).getByText('15 g left, 1 dose')).toBeTruthy(),
+      { timeout: 5000 },
     );
   });
 

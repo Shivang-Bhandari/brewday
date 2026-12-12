@@ -11,5 +11,7 @@ export default defineProject({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    // Screen tests wait on live queries and a debounced replan; see src/test/setup.ts.
+    testTimeout: 15000,
   },
 });
