@@ -1,0 +1,15 @@
+# Generated or copied as-is
+pnpm-lock.yaml
+**/dist/
+**/dev-dist/
+**/coverage/
+playwright-report/
+test-results/
+.build/
+.claude/
+.scratch/
+scripts/
+docs/briefs/
+# Copied verbatim from the wave 0 brief (sections 6 and 7); keep their original layout.
+apps/web/src/contracts/
+apps/web/src/fixtures/

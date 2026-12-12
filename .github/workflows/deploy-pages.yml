@@ -1,0 +1,52 @@
+# Builds Brewday and publishes it to GitHub Pages at https://<owner>.github.io/brewday/.
+# Inert until the owner turns on Pages for this repo with "GitHub Actions" as the source.
+# Runs on every push to main, or by hand from the Actions tab.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Lint, typecheck and unit tests; nothing ships if any fail.
+      - run: pnpm check
+      - run: pnpm build
+        env:
+          BREWDAY_BASE: /${{ github.event.repository.name }}/
+      # Pages has no single-page fallback: a deep link like /brewday/plan before the service
+      # worker is installed would 404, so the 404 page is the app itself.
+      - run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

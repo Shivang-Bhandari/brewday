@@ -65,9 +65,18 @@ app -> features -> (@brewday/ui, data, core) -> contracts
 
 - Never ship SF Pro font files (Apple licence: mock-ups only). UI text uses a `system-ui, -apple-system, ...` stack.
 - Display text uses Fraunces 600, self-hosted only once its licence is confirmed as the SIL Open Font License from the official source.
+  Wave 0 confirmed it (OFL 1.1, no Reserved Font Name, from the Fraunces project's own repository, github.com/undercasetype/Fraunces). The latin subset is in `apps/web/public/fonts/` with its licence text.
 
-## 8. Not decided yet (do not build)
+## 8. Heavy days always get the best bag
+
+- 2026-12-12, owner: "Always the best bag". A day with weight at or above `HEAVY_DAY_WEIGHT` (0.75) gets, in its first cup, the highest-Q bag that fits its brew time and has a dose left. The local search may not move it. Heaviest day picks first, then date order. A cup the user locked on that day wins over the rule.
+- This is a hard rule, not a score weight, so a plan can score slightly lower than the objective alone would give.
+
+## 9. Git object format
+
+- 2026-12-12, owner: "Keep SHA-1 for git". The harness keeps SHA-256 for its own evidence hashes.
+
+## 10. Not decided yet (do not build)
 
 - CI workflow: none.
-- Git object format (SHA-256): stays the default until the owner decides.
 - The six "missing basics" from the briefs.

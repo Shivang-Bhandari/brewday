@@ -16,3 +16,30 @@ Format:
 - lesson: <one instruction a worker can follow>
 
 (No lessons yet.)
+
+### L001
+- applies_to: all tasks
+- status: active
+- count: 1
+- seen_in: [wave 0 setup]
+- evidence: [owner instruction, wave 0]
+- category: workspace-paths
+- lesson: Run every command from the repo root. Use `pnpm --filter @brewday/web ...` or the root scripts to reach a package; the evidence script fingerprints the repo from the current folder.
+
+### L002
+- applies_to: all tasks
+- status: active
+- count: 1
+- seen_in: [wave 0 setup]
+- evidence: [owner instruction, wave 0]
+- category: dependencies
+- lesson: Add a dependency to a package only if it is already in the catalog in pnpm-workspace.yaml, and reference it as "catalog:". Anything else needs the owner first.
+
+### L003
+- applies_to: all tasks after wave 0
+- status: active
+- count: 1
+- seen_in: [wave 0 setup]
+- evidence: [owner instruction, wave 0]
+- category: workspace-config
+- lesson: Never edit pnpm-workspace.yaml outside wave 0. Ask the owner for any catalog or workspace change.
