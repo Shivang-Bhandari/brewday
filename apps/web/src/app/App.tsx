@@ -1,11 +1,41 @@
-/** Blank app shell for wave 0. Wave 1 (package 4) adds the router, providers and tab bar. */
-export function App() {
+import { ToastProvider } from '@brewday/ui/components/toast';
+import { useMemo } from 'react';
+import { createBrowserRouter, RouterProvider, type createMemoryRouter } from 'react-router';
+
+import { data, planner } from '../data';
+import { usePlannerTriggers } from './dayChange';
+import { ShellDepsContext, type ShellDeps } from './deps';
+import { createAppRoutes } from './routes';
+
+const defaultDeps: ShellDeps = {
+  useSettings: data.useSettings,
+  planner,
+  now: () => new Date(),
+};
+
+type AppRouter = ReturnType<typeof createBrowserRouter> | ReturnType<typeof createMemoryRouter>;
+
+export interface AppProps {
+  /** Data hooks, planner and clock. Defaults to the real data layer. */
+  deps?: ShellDeps;
+  /** Defaults to a browser router over createAppRoutes(). Tests pass a memory router. */
+  router?: AppRouter;
+}
+
+function PlannerTriggers({ deps }: { deps: ShellDeps }) {
+  usePlannerTriggers(deps.planner, deps.now);
+  return null;
+}
+
+/** The app shell: providers, planner triggers and the router. */
+export function App({ deps = defaultDeps, router }: AppProps) {
+  const appRouter = useMemo(() => router ?? createBrowserRouter(createAppRoutes()), [router]);
   return (
-    <main className="min-h-dvh bg-bg p-4 text-text">
-      <h1 className="font-display text-display-xl text-text">Brewday</h1>
-      <p className="mt-2 text-subhead text-text-muted">
-        Foundations are in place. Screens arrive in wave 2.
-      </p>
-    </main>
+    <ShellDepsContext.Provider value={deps}>
+      <PlannerTriggers deps={deps} />
+      <ToastProvider>
+        <RouterProvider router={appRouter} />
+      </ToastProvider>
+    </ShellDepsContext.Provider>
   );
 }
