@@ -10,6 +10,8 @@
  * one runs share a single follow-up run. 'data_changed' is debounced (300 ms), so a
  * burst of commands costs one plan.
  */
+import { releaseProxy, wrap, type Endpoint, type Remote } from 'comlink';
+
 import { addDays, newId, todayLocal } from '../contracts';
 import type { Assignment, CoreApi, PlanInput, PlannerService, PlanResult } from '../contracts';
 import { systemClock, toISODateTime, type Clock } from './clock';
@@ -29,12 +31,106 @@ export const REPLAN_DEBOUNCE_MS = 300;
 type Trigger = Parameters<PlannerService['replan']>[0];
 
 /**
- * The single place core.plan is called, so wave 3 can move it into a Web Worker by
- * changing this function's body. Always async; a throw becomes a rejection.
+ * What src/worker/planner.worker.ts exposes, as seen through Comlink. Typed from the
+ * contracts here so the data layer never imports the worker module.
  */
-export function runPlan(input: PlanInput, core: CoreApi): Promise<PlanResult> {
-  return new Promise((resolve) => resolve(core.plan(input)));
+interface PlannerWorkerRemote {
+  plan(input: PlanInput): PlanResult;
 }
+
+/** A started worker, or anything Comlink can talk to (tests pass a MessagePort). */
+export type PlannerWorkerEndpoint = Endpoint & { terminate?: () => void };
+
+export interface PlanRunnerOptions {
+  /** Starts the planner worker. May throw (no Worker, blocked by settings). */
+  createWorker?: () => PlannerWorkerEndpoint;
+  /** Where the one fallback message goes. Defaults to console.warn. */
+  warn?: (message: string, error: unknown) => void;
+}
+
+/** Ends a plan call when the worker failed to load or crashed. */
+class WorkerFailedError extends Error {
+  constructor(readonly reason: unknown) {
+    super('The planner worker failed');
+  }
+}
+
+function startPlannerWorker(): PlannerWorkerEndpoint {
+  return new Worker(new URL('../worker/planner.worker.ts', import.meta.url), {
+    type: 'module',
+    name: 'brewday-planner',
+  });
+}
+
+export const WORKER_FALLBACK_MESSAGE =
+  'Brewday: the planner worker could not start, so plans run on the main thread.';
+
+/**
+ * Builds a runPlan. The worker starts on the first call, once. If it cannot start, or
+ * fails to load, plans run on the main thread with the core passed in, and one message
+ * is logged. An error thrown by core.plan itself (in either place) is a rejection, not a
+ * fallback.
+ */
+export function createPlanRunner(
+  options: PlanRunnerOptions = {},
+): (input: PlanInput, core: CoreApi) => Promise<PlanResult> {
+  const createWorker = options.createWorker ?? startPlannerWorker;
+  const warn = options.warn ?? ((message, error) => console.warn(message, error));
+
+  interface Started {
+    remote: Remote<PlannerWorkerRemote>;
+    failed: Promise<never>;
+    endpoint: PlannerWorkerEndpoint;
+  }
+  let state: Started | 'main-thread' | undefined;
+
+  function fallBackToMainThread(error: unknown): void {
+    if (state === 'main-thread') return;
+    if (state) {
+      state.remote[releaseProxy]();
+      state.endpoint.terminate?.();
+    }
+    state = 'main-thread';
+    warn(WORKER_FALLBACK_MESSAGE, error);
+  }
+
+  function start(): Started | 'main-thread' {
+    if (state !== undefined) return state;
+    try {
+      const endpoint = createWorker();
+      let fail!: (error: WorkerFailedError) => void;
+      const failed = new Promise<never>((_, reject) => {
+        fail = reject;
+      });
+      failed.catch(() => {}); // Read only inside a race; never an unhandled rejection.
+      endpoint.addEventListener('error', (event) => fail(new WorkerFailedError(event)));
+      state = { remote: wrap<PlannerWorkerRemote>(endpoint), failed, endpoint };
+    } catch (error) {
+      fallBackToMainThread(error);
+    }
+    return state ?? 'main-thread';
+  }
+
+  return async function runPlan(input: PlanInput, core: CoreApi): Promise<PlanResult> {
+    const worker = start();
+    if (worker !== 'main-thread') {
+      try {
+        return await Promise.race([worker.remote.plan(input), worker.failed]);
+      } catch (error) {
+        if (!(error instanceof WorkerFailedError)) throw error;
+        fallBackToMainThread(error.reason);
+      }
+    }
+    return core.plan(input);
+  };
+}
+
+/**
+ * The single place core.plan is called. Runs it in the planner Web Worker, started
+ * lazily on the first plan, and falls back to the main thread (with the core passed in)
+ * when the worker cannot start. Always async; a throw becomes a rejection.
+ */
+export const runPlan = createPlanRunner();
 
 export interface PlannerServiceOptions {
   now?: Clock;
