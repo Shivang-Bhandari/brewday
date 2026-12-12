@@ -26,7 +26,7 @@ function isBestOfDay(ctx: PlanContext, bi: number, dayIndex: number): boolean {
 export function plan(input: PlanInput): PlanResult {
   const ctx = buildContext(input);
   const seeded = seed(ctx);
-  const best = improve(ctx, seeded.assign);
+  const best = improve(ctx, seeded.assign, undefined, seeded.pinned);
   const assign = best.assign;
 
   const slots: PlannedSlot[] = [];

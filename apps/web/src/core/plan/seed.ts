@@ -1,11 +1,14 @@
 /**
  * The planner's seed (wave 1 brief section 2.6, step 1), in the plan's rule order:
+ *   0. each heavy day's first cup gets the best bag that can be brewed that day, and stays
+ *      pinned there (owner decision 2026-12-12: "Always the best bag"),
  *   1. urgent bags take their earliest valid slots,
  *   2. the rest fill from the heaviest day down with the best valid bag,
  *   3. ties go to the oldest roast date, then the lowest id as text.
  */
 import { diffDays } from '../../contracts';
 import type { BagInfo, PlanContext } from './score';
+import { HEAVY_DAY_WEIGHT } from './reasons';
 import { EMPTY, countByBag, fitsSlot, lockedOnly } from './score';
 
 /** Doses per day left before the bag's peak ends. Above 1 means it needs extra early cups. */
@@ -46,12 +49,54 @@ export interface SeedResult {
   assign: number[];
   /** Slot indices filled by the urgent rule (step 1). */
   urgentSlots: Set<number>;
+  /** Heavy-day slots given the day's best bag (step 0). The local search must not move them. */
+  pinned: Set<number>;
+}
+
+/** The highest-Q bag that fits slot `si` and has a dose to spare; ties as compareTies. */
+function bestFor(
+  ctx: PlanContext,
+  counts: readonly number[],
+  si: number,
+  dayIndex: number,
+): BagInfo | undefined {
+  let best: BagInfo | undefined;
+  for (const b of ctx.bags) {
+    if (!fitsSlot(ctx, b.index, si) || (counts[b.index] ?? 0) >= b.doses) continue;
+    if (!best) {
+      best = b;
+      continue;
+    }
+    const qb = b.quality[dayIndex] ?? 0;
+    const qBest = best.quality[dayIndex] ?? 0;
+    if (qb > qBest + TIE || (Math.abs(qb - qBest) <= TIE && compareTies(b, best) < 0)) best = b;
+  }
+  return best;
 }
 
 export function seed(ctx: PlanContext): SeedResult {
   const assign = lockedOnly(ctx);
   const counts = countByBag(ctx, assign);
   const urgentSlots = new Set<number>();
+  const pinned = new Set<number>();
+
+  // Step 0: heavy days, heaviest first (then date order). A day whose cup the user locked
+  // keeps their choice; otherwise its first free cup gets the best bag that day allows.
+  const heavyDays = ctx.days
+    .map((d, i) => ({ i, w: d.weight }))
+    .filter((d) => d.w >= HEAVY_DAY_WEIGHT)
+    .sort((a, b) => b.w - a.w || a.i - b.i);
+  for (const { i } of heavyDays) {
+    const daySlots = ctx.slots.filter((sl) => sl.dayIndex === i);
+    if (daySlots.some((sl) => sl.locked)) continue;
+    const first = daySlots[0];
+    if (!first || assign[first.index] !== EMPTY) continue;
+    const best = bestFor(ctx, counts, first.index, i);
+    if (!best) continue;
+    assign[first.index] = best.index;
+    counts[best.index] = (counts[best.index] ?? 0) + 1;
+    pinned.add(first.index);
+  }
 
   // Step 1: urgent bags, most urgent first.
   const urgent = ctx.bags
@@ -103,5 +148,5 @@ export function seed(ctx: PlanContext): SeedResult {
     }
   }
 
-  return { assign, urgentSlots };
+  return { assign, urgentSlots, pinned };
 }
