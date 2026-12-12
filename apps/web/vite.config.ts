@@ -13,17 +13,20 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // PWA section: owned by wave 3 (package 9). Wave 0 only makes the build emit
-    // a manifest and a service worker.
+    // PWA section: owned by wave 3 (package 9). Precache the built app shell and its
+    // assets; the MVP makes no network calls, so there are no runtime caching rules.
+    // Prompt-style updates: src/app/pwa registers dist/sw.js itself (registerSW.ts)
+    // and shows "A new version is ready" with a Reload button; nothing reloads on its own.
     VitePWA({
       registerType: 'prompt',
-      injectRegister: 'auto',
+      injectRegister: false,
       includeAssets: ['fonts/*.woff2', 'icons/*.png'],
       manifest: {
         id: '/',
         name: 'Brewday',
         short_name: 'Brewday',
         description: 'Brewday picks which coffee to brew each day from the bags you have.',
+        lang: 'en',
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -42,6 +45,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,woff2,svg,webmanifest}'],
+        // Deep links (say /plan) open the precached index.html while offline.
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
       },
     }),
   ],
