@@ -12,7 +12,7 @@ import { AlertIcon, ChevronRightIcon } from '@brewday/ui/components/icons';
 import { ListGroup } from '@brewday/ui/components/list-row';
 import { SortableList } from '@brewday/ui/components/sortable-list';
 import { Tile } from '@brewday/ui/components/tile';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useCallback, useId, useRef, useState, type RefCallback } from 'react';
 import { Link } from 'react-router';
 
 import type { BagState, Id, ISODate, PlanWarning } from '../../../contracts';
@@ -37,31 +37,41 @@ function currentOrder(draft: readonly Id[], ranked: readonly BagState[]): Id[] {
   return [...kept, ...added];
 }
 
+/** Focuses `el` when it is the element focus was waiting for, then clears the wait. */
+function focusIfNext<T extends string>(
+  next: { current: T | null },
+  target: T,
+  el: HTMLElement | null,
+): void {
+  if (el && next.current === target) {
+    next.current = null;
+    el.focus();
+  }
+}
+
 export function RotationList({ states, warnings, today, onSaveRanks }: RotationListProps) {
   const headingId = useId();
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
-  const reorderButton = useRef<HTMLButtonElement>(null);
-  const reorderIntro = useRef<HTMLParagraphElement>(null);
-  const focusAfter = useRef<'intro' | 'button' | null>(null);
+  // Where focus goes once the next view mounts. Focus is moved in ref callbacks, which run
+  // while React commits, so it lands on the new content before anything else can run.
+  const focusNext = useRef<'intro' | 'button' | null>(null);
+  const reorderButton = useCallback((el: HTMLButtonElement | null) => {
+    focusIfNext(focusNext, 'button', el);
+  }, []);
+  const reorderIntro = useCallback((el: HTMLParagraphElement | null) => {
+    focusIfNext(focusNext, 'intro', el);
+  }, []);
 
   const ranked = [...states].sort((a, b) => a.bag.rank - b.bag.rank);
   const stale = new Map<Id, number>();
   for (const w of warnings) if (w.type === 'will_go_stale') stale.set(w.bagId, w.dosesWasted);
 
-  // Focus follows the switch between viewing and reordering.
-  useEffect(() => {
-    const target = focusAfter.current;
-    if (!target) return;
-    focusAfter.current = null;
-    (target === 'intro' ? reorderIntro.current : reorderButton.current)?.focus();
-  }, [mode.kind]);
-
   const startReorder = () => {
-    focusAfter.current = 'intro';
+    focusNext.current = 'intro';
     setMode({ kind: 'reorder', order: ranked.map((s) => s.bag.id), saving: false, failed: false });
   };
   const stopReorder = () => {
-    focusAfter.current = 'button';
+    focusNext.current = 'button';
     setMode({ kind: 'view' });
   };
 
@@ -168,7 +178,7 @@ function RotationRow({ state, today, staleDoses }: RotationRowProps) {
 }
 
 interface ReorderPanelProps {
-  introRef: RefObject<HTMLParagraphElement | null>;
+  introRef: RefCallback<HTMLParagraphElement>;
   order: Id[];
   names: (id: Id) => string;
   saving: boolean;

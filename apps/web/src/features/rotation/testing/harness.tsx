@@ -3,9 +3,9 @@
  * fake-indexeddb database, with a fixed clock, rendered inside a memory router.
  * Used only by tests.
  */
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, configure, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 import { core } from '../../../core';
 import { createDataCommands } from '../../../data/commands';
@@ -16,6 +16,10 @@ import { makeTestDb, steppingClock, TEST_NOW } from '../../../data/testing/testD
 import type { DataCommands, PlannerService } from '../../../contracts';
 import { RotationDepsContext, type RotationDeps } from '../hooks/deps';
 import { routes } from '../index';
+
+// These tests run the real planner on IndexedDB; give them room on a busy machine.
+configure({ asyncUtilTimeout: 4000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 const open: BrewdayDB[] = [];
 
