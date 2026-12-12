@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider, type createMemoryRouter } from 're
 import { data, planner } from '../data';
 import { usePlannerTriggers } from './dayChange';
 import { ShellDepsContext, type ShellDeps } from './deps';
+import { UpdateBanner, type UpdatePrompt } from './pwa';
 import { createAppRoutes } from './routes';
 
 const defaultDeps: ShellDeps = {
@@ -20,6 +21,8 @@ export interface AppProps {
   deps?: ShellDeps;
   /** Defaults to a browser router over createAppRoutes(). Tests pass a memory router. */
   router?: AppRouter;
+  /** The service worker update prompt. The entry point passes it; tests may omit it. */
+  update?: UpdatePrompt;
 }
 
 function PlannerTriggers({ deps }: { deps: ShellDeps }) {
@@ -28,12 +31,13 @@ function PlannerTriggers({ deps }: { deps: ShellDeps }) {
 }
 
 /** The app shell: providers, planner triggers and the router. */
-export function App({ deps = defaultDeps, router }: AppProps) {
+export function App({ deps = defaultDeps, router, update }: AppProps) {
   const appRouter = useMemo(() => router ?? createBrowserRouter(createAppRoutes()), [router]);
   return (
     <ShellDepsContext.Provider value={deps}>
       <PlannerTriggers deps={deps} />
       <ToastProvider>
+        {update ? <UpdateBanner prompt={update} /> : null}
         <RouterProvider router={appRouter} />
       </ToastProvider>
     </ShellDepsContext.Provider>
