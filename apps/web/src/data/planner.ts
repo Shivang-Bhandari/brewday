@@ -15,7 +15,7 @@ import type { Assignment, CoreApi, PlanInput, PlannerService, PlanResult } from 
 import { systemClock, toISODateTime, type Clock } from './clock';
 import type { BrewdayDB } from './db';
 import { defaultDayPlan } from './defaults';
-import { groupLogByBag, toBagState } from './logView';
+import { groupLogByBag, liveBrews, toBagState } from './logView';
 import { assignmentsBetween, slotKey } from './repositories/assignments';
 import { activeBags } from './repositories/bags';
 import { dayPlansBetween } from './repositories/dayPlans';
@@ -64,7 +64,8 @@ export async function readPlanInput(
       const end = addDays(today, settings.planDays - 1);
       const methods = await listMethods(db);
       const bags = await activeBags(db);
-      const byBag = groupLogByBag(await allLog(db));
+      const log = await allLog(db);
+      const byBag = groupLogByBag(log);
       const bagStates = bags.map((b) => toBagState(core, b, byBag.get(b.id) ?? [], today));
       const stored = new Map((await dayPlansBetween(db, today, end)).map((d) => [d.date, d]));
       const days = Array.from({ length: settings.planDays }, (_, i) => {
@@ -84,7 +85,28 @@ export async function readPlanInput(
         else held.add(slotKey(a));
       }
 
-      return { input: { today, days, bags: bagStates, methods, locked, settings }, held };
+      // The core spends a dose for every locked slot. A locked slot that was already
+      // brewed has had its grams taken off the bag by the log, so add them back here;
+      // otherwise that brew is counted twice and the bag runs out a dose early.
+      const brewedGrams = new Map<string, number>();
+      for (const e of liveBrews(log)) {
+        const key = `${e.bagId}@${slotKey(e)}`;
+        brewedGrams.set(key, (brewedGrams.get(key) ?? 0) + e.grams);
+      }
+      const giveBack = new Map<string, number>();
+      for (const a of locked) {
+        const grams = brewedGrams.get(`${a.bagId}@${slotKey(a)}`);
+        if (grams) giveBack.set(a.bagId, (giveBack.get(a.bagId) ?? 0) + grams);
+      }
+      const adjusted = bagStates.map((s) => {
+        const extra = giveBack.get(s.bag.id);
+        if (!extra) return s;
+        const gramsLeft = s.gramsLeft + extra;
+        const dosesLeft = s.bag.doseGrams > 0 ? Math.floor(gramsLeft / s.bag.doseGrams) : 0;
+        return { ...s, gramsLeft, dosesLeft };
+      });
+
+      return { input: { today, days, bags: adjusted, methods, locked, settings }, held };
     },
   );
 }

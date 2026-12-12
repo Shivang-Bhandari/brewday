@@ -5,7 +5,7 @@ import type { Assignment, Bag, PlanInput, PlanResult } from '../contracts';
 import { toISODateTime } from './clock';
 import { createDataCommands } from './commands';
 import type { BrewdayDB } from './db';
-import { createPlannerService, REPLAN_DEBOUNCE_MS, runPlan } from './planner';
+import { createPlannerService, readPlanInput, REPLAN_DEBOUNCE_MS, runPlan } from './planner';
 import { createFakeCore, FAKE_REASON, fakePlan, type FakeCore } from './testing/fakeCore';
 import { makeTestDb, steppingClock, TEST_NOW } from './testing/testDb';
 
@@ -303,5 +303,42 @@ describe('commands and planner together', () => {
     await sleep(80);
     expect(core.planCalls).toHaveLength(1);
     expect(await db.assignments.count()).toBe(7);
+  });
+});
+
+describe('readPlanInput', () => {
+  const noReplan = { replan: () => Promise.resolve({ slots: [], warnings: [], score: 0 }) };
+
+  it('adds a brewed, locked slot back to its bag so the core does not count it twice', async () => {
+    const [a] = await twoBags();
+    await addAssignment({ date: TODAY, bagId: a.id });
+    const before = (await readPlanInput(core, db, TODAY)).input.bags.find((s) => s.bag.id === a.id)!;
+
+    const cmd = createDataCommands({ db, core, planner: noReplan, now: steppingClock() });
+    await cmd.logBrewed(TODAY, 0, a.id);
+
+    const { input } = await readPlanInput(core, db, TODAY);
+    const after = input.bags.find((s) => s.bag.id === a.id)!;
+    expect(input.locked.map((l) => [l.date, l.slot, l.bagId])).toEqual([[TODAY, 0, a.id]]);
+    expect(after.gramsLeft).toBe(before.gramsLeft);
+    expect(after.dosesLeft).toBe(before.dosesLeft);
+  });
+
+  it('leaves a locked slot that was not brewed alone', async () => {
+    const [a] = await twoBags();
+    await addAssignment({ date: TODAY, bagId: a.id, locked: true });
+    const before = (await readPlanInput(core, db, TODAY)).input.bags.find((s) => s.bag.id === a.id)!;
+    expect(before.gramsLeft).toBe(a.gramsTotal);
+  });
+
+  it('stops adding back once the brew is undone', async () => {
+    const [a] = await twoBags();
+    await addAssignment({ date: TODAY, bagId: a.id });
+    const cmd = createDataCommands({ db, core, planner: noReplan, now: steppingClock() });
+    const entry = await cmd.logBrewed(TODAY, 0, a.id);
+    await cmd.undoBrewed(entry.id);
+    const { input } = await readPlanInput(core, db, TODAY);
+    const after = input.bags.find((s) => s.bag.id === a.id)!;
+    expect(after.gramsLeft).toBe(a.gramsTotal);
   });
 });
