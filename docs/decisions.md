@@ -65,6 +65,7 @@ app -> features -> (@brewday/ui, data, core) -> contracts
 
 - Never ship SF Pro font files (Apple licence: mock-ups only). UI text uses a `system-ui, -apple-system, ...` stack.
 - Display text uses Fraunces 600, self-hosted only once its licence is confirmed as the SIL Open Font License from the official source.
+  Wave 0 confirmed it (OFL 1.1, no Reserved Font Name, from the Fraunces project's own repository, github.com/undercasetype/Fraunces). The latin subset is in `apps/web/public/fonts/` with its licence text.
 
 ## 8. Not decided yet (do not build)
 
