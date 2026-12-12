@@ -16,11 +16,21 @@
  * - the shell adds an error boundary to every route.
  * - features never import the app or each other.
  */
-import { createElement } from 'react';
+import { createElement, lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 
-import { OnboardingFlow } from './screens/OnboardingFlow';
+/*
+ * The flow's code loads on first visit (React.lazy), so returning users never download
+ * it (wave 3 brief section 6, 200 KB budget). The service worker precaches it, so it
+ * still opens offline.
+ */
+const OnboardingFlow = lazy(async () => ({
+  default: (await import('./screens/OnboardingFlow')).OnboardingFlow,
+}));
 
 export const routes: RouteObject[] = [
-  { path: 'onboarding/*', element: createElement(OnboardingFlow) },
+  {
+    path: 'onboarding/*',
+    element: createElement(Suspense, { fallback: null }, createElement(OnboardingFlow)),
+  },
 ];
