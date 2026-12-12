@@ -2,7 +2,7 @@
  * Typed errors the data layer throws when it rejects input at the edge.
  *
  * The wave 1 brief (section 3.4) asks for "a typed error from src/contracts/errors.ts",
- * but the contracts only define NotImplementedError. Contracts change only with the
+ * but the contracts only define the wave 0 stub error. Contracts change only with the
  * owner's approval, so these live here until the owner decides whether to move them.
  */
 
