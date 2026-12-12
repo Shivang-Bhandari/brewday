@@ -237,18 +237,15 @@ describe('plan on rotation6 (with the two-week log)', () => {
     expect(ctx.bags[s.assign[thursday]!]?.name).toBe('Monsoon Valley Honey');
   });
 
-  it('gives Thursday the second bag because the 2.5 objective scores that higher (owner question)', () => {
-    // The brief expects the top bag (Monsoon Valley Honey, Q 1.0) on Thursday. Under the 2.5
-    // objective the planner prefers four Monsoon cups on Mon/Wed/Fri/Sun with Hilltop (Q 0.9) on
-    // Thursday. Locking Monsoon on Thursday and planning around it scores lower, which shows
-    // this is the objective's choice and not a search failure.
+  it('gives Thursday the top bag even though the objective alone would not (owner rule)', () => {
+    // Owner decision 2026-12-12, "Always the best bag": a heavy day's first cup is pinned to the
+    // highest-Q bag that fits. The objective alone preferred Hilltop (Q 0.9) on Thursday and four
+    // Monsoon cups elsewhere, so the pinned plan may score a little lower; that is the price.
     const thursday = result.slots.find((s) => s.date === '2026-12-17');
-    expect(nameOf(thursday?.bagId ?? '')).toBe('Hilltop Anaerobic Natural');
-    const forced = plan({
-      ...input,
-      locked: [lock('2026-12-17', 0, bags6[0]!.id, rotation6.methods[0]!.id)],
-    });
-    expect(forced.score).toBeLessThan(result.score);
+    expect(nameOf(thursday?.bagId ?? '')).toBe('Monsoon Valley Honey');
+    expect(thursday?.reason).toBe(
+      "Thursday looks heavy, so it gets your favourite that's at its best.",
+    );
   });
 
   it('beats the plain rule "brew the bag closest to the end of its window" (phase 0 question)', () => {
@@ -292,12 +289,12 @@ describe('plan on rotation1', () => {
   });
 
   it('seeds the urgent bag first and says so', () => {
-    // 16 doses and 14 days left in its peak: two early cups make up the difference.
+    // 16 doses and 14 days left in its peak. Heavy Thursday's pinned cup uses one dose, so one
+    // early cup makes up the difference.
     expect(result.slots[0]?.reason).toBe(
       'Lone Peak Washed is at its best now and has 16 cups left to use.',
     );
-    expect(result.slots[1]?.reason).toBe(result.slots[0]?.reason);
-    expect(result.slots[2]?.reason).not.toBe(result.slots[0]?.reason);
+    expect(result.slots[1]?.reason).not.toBe(result.slots[0]?.reason);
   });
 
   it('gives Thursday the heavy-day reason', () => {
