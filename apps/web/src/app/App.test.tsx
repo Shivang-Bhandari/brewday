@@ -65,17 +65,16 @@ describe('onboarding guard', () => {
   });
 });
 
-describe('tabs and placeholder routes', () => {
+describe('tabs and feature routes', () => {
   it.each([
     ['/', 'Today', 'Today'],
     ['/plan', 'Schedule', 'Schedule'],
     ['/stock', 'Beans', 'Beans'],
     ['/stock/00000000-0000-4000-8000-000000000001', 'Beans', 'Beans'],
     ['/settings', 'Settings', 'Settings'],
-  ])('%s shows the %s placeholder with the %s tab current', async (path, heading, tab) => {
+  ])('%s shows the %s screen with the %s tab current', async (path, heading, tab) => {
     renderApp(done, path);
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeTruthy();
-    expect(screen.getByText('Coming in wave 2.')).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: tab }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getAllByRole('link')).toHaveLength(4);
