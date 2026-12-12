@@ -1,29 +1,18 @@
 /**
- * Feature: today. Wave 1 placeholder: one screen saying "Coming in wave 2".
- * Wave 2 replaces this file with the real routes; nothing else needs to change.
+ * Feature: today (wave 2, package 6). The Today screen at "/" with the swap sheet.
  *
  * Contract with the app shell (apps/web/src/app):
- * - export `routes: RouteObject[]` from react-router. Paths are relative to the root ("plan",
- *   not "/plan"); use `index: true` for "/".
- * - put the route's tab in `handle: { tab: 'today' | 'plan' | 'stock' | 'settings' }`. The shell
- *   shows the tab bar, with that tab active, only on routes that name a tab.
+ * - export `routes: RouteObject[]` from react-router. Paths are relative to the root; this
+ *   feature's one route is the index route ("/").
+ * - the route's tab is in `handle: { tab: 'today' }`, so the shell shows the tab bar.
  * - the shell adds an error boundary to every route.
  * - features never import the app or each other.
  */
-import { EmptyState } from '@brewday/ui/components/empty-state';
-import { PageHeader } from '@brewday/ui/components/page-header';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import type { RouteObject } from 'react-router';
 
-function Placeholder() {
-  return createElement(
-    Fragment,
-    null,
-    createElement(PageHeader, { title: 'Today' }),
-    createElement(EmptyState, { message: 'Coming in wave 2.' }),
-  );
-}
+import { TodayScreen } from './screens/TodayScreen';
 
 export const routes: RouteObject[] = [
-  { index: true, element: createElement(Placeholder), handle: { tab: 'today' } },
+  { index: true, element: createElement(TodayScreen), handle: { tab: 'today' } },
 ];
