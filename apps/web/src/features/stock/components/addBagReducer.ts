@@ -2,13 +2,23 @@
  * The add-a-coffee sheet's short-lived state, as a typed reducer (wave 2 brief section 0).
  * It holds only what is being typed; the bag is written once, with addBag, on Save.
  */
-import type { AgeChip, BagStorage, Id, ISODate, NewBagInput } from '../../../contracts';
+import {
+  DEFAULT_ROAST_LEVEL,
+  type AgeChip,
+  type BagStorage,
+  type Id,
+  type ISODate,
+  type NewBagInput,
+  type RoastLevel,
+} from '../../../contracts';
 
 export const DEFAULT_GRAMS = 250;
 
 export interface AddBagState {
   name: string;
   roaster: string;
+  /** Preselected to light (owner, 2026-12-12); always shown, never required. */
+  roastLevel: RoastLevel;
   /** Age as a chip, or an exact roast date. */
   roastBy: 'chip' | 'date';
   ageChip: AgeChip | undefined;
@@ -30,6 +40,7 @@ export interface AddBagState {
 export const initialAddBagState: AddBagState = {
   name: '',
   roaster: '',
+  roastLevel: DEFAULT_ROAST_LEVEL,
   roastBy: 'chip',
   ageChip: undefined,
   roastDate: undefined,
@@ -49,6 +60,7 @@ type TextKey = 'name' | 'roaster' | 'origin' | 'process' | 'sourceUrl';
 
 export type AddBagAction =
   | { type: 'text'; field: TextKey; value: string }
+  | { type: 'roast_level'; value: RoastLevel }
   | { type: 'roast_by'; value: 'chip' | 'date' }
   | { type: 'age_chip'; value: AgeChip }
   | { type: 'roast_date'; value: ISODate | undefined }
@@ -65,6 +77,8 @@ export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagS
   switch (action.type) {
     case 'text':
       return { ...state, [action.field]: action.value };
+    case 'roast_level':
+      return { ...state, roastLevel: action.value };
     case 'roast_by':
       return { ...state, roastBy: action.value };
     case 'age_chip':
@@ -121,6 +135,7 @@ export function toBagInput(
   const input: NewBagInput = {
     name: state.name.trim(),
     storage: state.storage,
+    roastLevel: state.roastLevel,
     gramsTotal: state.gramsTotal,
     methodIds: ticked.length === allMethodIds.length ? [] : ticked,
   };

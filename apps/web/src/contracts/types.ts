@@ -20,12 +20,14 @@ export interface FreshnessCurve {
   floor: number;         // factor after fadeEndDay, e.g. 0.3
 }
 
+export type RoastLevel = 'light' | 'medium' | 'dark';
+
 export interface Bag extends BaseRecord {
   name: string;
   roaster?: string;
   origin?: string;
   process?: string;
-  roastLevel?: 'light' | 'medium' | 'dark';
+  roastLevel?: RoastLevel;
   roastDate?: ISODate;          // exact, from the calendar picker
   ageChip?: AgeChip;            // used only when roastDate is missing
   sourceUrl?: string;           // optional link to the coffee's page

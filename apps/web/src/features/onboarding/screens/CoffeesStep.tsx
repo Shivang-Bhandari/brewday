@@ -1,6 +1,7 @@
 /*
- * Step 2, add your coffees: one row per coffee, a name (required) and an age chip, with
- * an exact roast date behind "Add exact date". Next unlocks at two named coffees.
+ * Step 2, add your coffees: one row per coffee, a name (required), an age chip and a roast
+ * level (light preselected, never required), with an exact roast date behind "Add exact
+ * date". Next unlocks at two named coffees.
  * Nothing is saved here; the drafts stay in the reducer until step 5.
  */
 import { Button } from '@brewday/ui/components/button';
@@ -10,7 +11,7 @@ import { IconButton } from '@brewday/ui/components/icon-button';
 import { CheckIcon, CloseIcon, PlusIcon } from '@brewday/ui/components/icons';
 import { useEffect, useId, useRef } from 'react';
 
-import { newId, todayLocal } from '../../../contracts';
+import { DEFAULT_ROAST_LEVEL, newId, todayLocal, type RoastLevel } from '../../../contracts';
 import { StepLayout } from '../components/StepLayout';
 import { TextField } from '../components/TextField';
 import { useOnboardingDeps } from '../hooks/deps';
@@ -29,6 +30,12 @@ export const AGE_OPTIONS: readonly { value: AgeChoice; label: string }[] = [
   { value: 'three_to_four_weeks', label: '3 to 4 weeks' },
   { value: 'older', label: 'Older' },
   { value: 'frozen', label: 'Frozen' },
+];
+
+export const ROAST_LEVEL_OPTIONS: readonly { value: RoastLevel; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 export function CoffeesStep() {
@@ -164,6 +171,12 @@ function CoffeeRow({ draft, number, today, canRemove, nameRef }: CoffeeRowProps)
         options={AGE_OPTIONS}
         value={draft.age}
         onValueChange={(age) => update({ age })}
+      />
+      <ChipGroup
+        label="Roast level"
+        options={ROAST_LEVEL_OPTIONS}
+        value={draft.roastLevel ?? DEFAULT_ROAST_LEVEL}
+        onValueChange={(roastLevel) => update({ roastLevel })}
       />
       {draft.showExactDate ? (
         <div ref={dateBox}>

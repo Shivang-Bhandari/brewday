@@ -7,7 +7,13 @@
  * The state is saved to sessionStorage after every action, so a reload mid-flow resumes
  * on the same step with nothing typed lost.
  */
-import type { AgeChip, Id, ISODate } from '../../../contracts';
+import {
+  DEFAULT_ROAST_LEVEL,
+  type AgeChip,
+  type Id,
+  type ISODate,
+  type RoastLevel,
+} from '../../../contracts';
 
 export const STEPS = ['brew', 'coffees', 'rank', 'days', 'reveal'] as const;
 export type Step = (typeof STEPS)[number];
@@ -20,6 +26,8 @@ export interface DraftBag {
   key: string;
   name: string;
   age?: AgeChoice;
+  /** Preselected to light (owner, 2026-12-12). Optional so a flow saved before it still loads. */
+  roastLevel?: RoastLevel;
   /** Exact roast date, shown only after "Add exact date". */
   roastDate?: ISODate;
   showExactDate: boolean;
@@ -76,7 +84,7 @@ export const MIN_COFFEES = 2;
 export const DEFAULT_NEW_METHOD_MINUTES = 5;
 
 export function emptyDraft(key: string): DraftBag {
-  return { key, name: '', showExactDate: false };
+  return { key, name: '', roastLevel: DEFAULT_ROAST_LEVEL, showExactDate: false };
 }
 
 export function initialState(keys: readonly [string, string]): OnboardingState {
@@ -225,7 +233,11 @@ function isDraftBag(value: unknown): value is DraftBag {
     isRecord(value) &&
     typeof value.key === 'string' &&
     typeof value.name === 'string' &&
-    typeof value.showExactDate === 'boolean'
+    typeof value.showExactDate === 'boolean' &&
+    (value.roastLevel === undefined ||
+      value.roastLevel === 'light' ||
+      value.roastLevel === 'medium' ||
+      value.roastLevel === 'dark')
   );
 }
 

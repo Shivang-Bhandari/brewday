@@ -17,9 +17,9 @@ const THIRD = 'Old Estate Washed'; // rank 3, roasted 2 Dec (age 12)
 
 async function threeBags(h: Harness): Promise<Bag[]> {
   const bags = [
-    await h.commands.addBag({ name: FAVOURITE, roastDate: '2026-12-04' }),
-    await h.commands.addBag({ name: SECOND, roastDate: '2026-11-30' }),
-    await h.commands.addBag({ name: THIRD, roastDate: '2026-12-02' }),
+    await h.commands.addBag({ roastLevel: 'medium', name: FAVOURITE, roastDate: '2026-12-04' }),
+    await h.commands.addBag({ roastLevel: 'medium', name: SECOND, roastDate: '2026-11-30' }),
+    await h.commands.addBag({ roastLevel: 'medium', name: THIRD, roastDate: '2026-12-02' }),
   ];
   await h.planner.replan('manual');
   return bags;
@@ -99,8 +99,12 @@ describe('Schedule screen', () => {
 
   it('shows resting and frozen bags in plain words', async () => {
     const h = makeHarness();
-    await h.commands.addBag({ name: 'Fresh Roast', roastDate: '2026-12-13' });
-    const frozen = await h.commands.addBag({ name: 'Cold Store', roastDate: '2026-12-01' });
+    await h.commands.addBag({ roastLevel: 'medium', name: 'Fresh Roast', roastDate: '2026-12-13' });
+    const frozen = await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Cold Store',
+      roastDate: '2026-12-01',
+    });
     await h.commands.setStorage(frozen.id, 'frozen');
     renderPlan(h.deps);
     // Age 1, rest 5 days: ready on Friday 18 Dec.
@@ -113,8 +117,12 @@ describe('Schedule screen', () => {
   it('puts a will_go_stale warning on the matching row with its dose count', async () => {
     const h = makeHarness();
     // Age 40 on the medium curve (fades out at day 49): far more doses than days left.
-    await h.commands.addBag({ name: 'Late Harvest', roastDate: '2026-11-04' });
-    await h.commands.addBag({ name: 'New Crop', roastDate: '2026-12-01' });
+    await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Late Harvest',
+      roastDate: '2026-11-04',
+    });
+    await h.commands.addBag({ roastLevel: 'medium', name: 'New Crop', roastDate: '2026-12-01' });
     const result = await h.planner.replan('manual');
     const warning = result.warnings.find((w) => w.type === 'will_go_stale');
     expect(warning).toBeTruthy();
@@ -282,7 +290,12 @@ describe('week planner', () => {
   it('says plainly when the coffee runs out before the week ends', async () => {
     const h = makeHarness();
     // 30 g at 15 g a dose: two cups, then nothing left to plan.
-    await h.commands.addBag({ name: 'Last Bag', roastDate: '2026-12-01', gramsTotal: 30 });
+    await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Last Bag',
+      roastDate: '2026-12-01',
+      gramsTotal: 30,
+    });
     await h.planner.replan('manual');
     renderPlan(h.deps);
     await waitFor(() => expect(day('Tuesday 15 Dec').textContent).toContain('Last Bag'));
@@ -485,7 +498,7 @@ describe('reordering the rotation', () => {
 
   it('has no Reorder to do with a single bag', async () => {
     const h = makeHarness();
-    await h.commands.addBag({ name: 'Only One', roastDate: '2026-12-01' });
+    await h.commands.addBag({ roastLevel: 'medium', name: 'Only One', roastDate: '2026-12-01' });
     renderPlan(h.deps);
     await screen.findByRole('list', { name: 'Your coffees' });
     expect((screen.getByRole('button', { name: 'Reorder' }) as HTMLButtonElement).disabled).toBe(

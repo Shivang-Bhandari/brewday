@@ -116,6 +116,13 @@ describe('session storage', () => {
     expect(loadState(storage)).toBeUndefined();
   });
 
+  it('still loads a flow saved before roast level existed', () => {
+    const storage = new MemoryStorage();
+    const old = { key: 'k', name: 'Kenya', showExactDate: false };
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...start(), draftBags: [old] }));
+    expect(loadState(storage)?.draftBags[0]).toEqual(old);
+  });
+
   it('ignores a missing, broken or foreign value, and storage that throws', () => {
     const storage = new MemoryStorage();
     expect(loadState(undefined)).toBeUndefined();
@@ -124,6 +131,9 @@ describe('session storage', () => {
     storage.setItem(STORAGE_KEY, JSON.stringify({ ...start(), step: 'elsewhere' }));
     expect(loadState(storage)).toBeUndefined();
     storage.setItem(STORAGE_KEY, JSON.stringify({ ...start(), draftBags: [{ key: 1 }] }));
+    expect(loadState(storage)).toBeUndefined();
+    const badRoast = { key: 'k', name: 'Kenya', showExactDate: false, roastLevel: 'blonde' };
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...start(), draftBags: [badRoast] }));
     expect(loadState(storage)).toBeUndefined();
     const throwing = {
       getItem: () => {
@@ -147,23 +157,33 @@ describe('toNewBag', () => {
     const base = { key: 'k', showExactDate: false };
     expect(toNewBag({ ...base, name: ' Kenya ', age: 'two_weeks' })).toEqual({
       name: 'Kenya',
+      roastLevel: 'light',
       storage: 'sealed',
       ageChip: 'two_weeks',
     });
     expect(toNewBag({ ...base, name: 'Huila', age: 'frozen' })).toEqual({
       name: 'Huila',
+      roastLevel: 'light',
       storage: 'frozen',
       ageChip: 'unknown',
     });
     expect(toNewBag({ ...base, name: 'Huila', age: 'older', roastDate: '2026-11-01' })).toEqual({
       name: 'Huila',
+      roastLevel: 'light',
       storage: 'sealed',
       roastDate: '2026-11-01',
     });
     expect(toNewBag({ ...base, name: 'Sidamo' })).toEqual({
       name: 'Sidamo',
+      roastLevel: 'light',
       storage: 'sealed',
       ageChip: 'unknown',
     });
+  });
+
+  it('passes the roast level picked, and light when a saved flow has none', () => {
+    const base = { key: 'k', name: 'Kenya', showExactDate: false };
+    expect(toNewBag({ ...base, roastLevel: 'dark' }).roastLevel).toBe('dark');
+    expect(toNewBag(base).roastLevel).toBe('light');
   });
 });

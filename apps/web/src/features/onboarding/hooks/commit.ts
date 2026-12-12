@@ -11,7 +11,14 @@
  * as soon as it is true, which would hide the reveal. It is set when the person presses
  * Start on the reveal.
  */
-import type { DataCommands, Id, ISODate, NewBagInput, PlannerService } from '../../../contracts';
+import {
+  DEFAULT_ROAST_LEVEL,
+  type DataCommands,
+  type Id,
+  type ISODate,
+  type NewBagInput,
+  type PlannerService,
+} from '../../../contracts';
 import type { DraftBag, OnboardingState } from './flowState';
 
 /** Busyness and importance of a day nobody marked (data layer default, wave 1 brief 3.6). */
@@ -32,7 +39,10 @@ export interface CommitArgs {
 }
 
 export function toNewBag(draft: DraftBag): NewBagInput {
-  const input: NewBagInput = { name: draft.name.trim() };
+  const input: NewBagInput = {
+    name: draft.name.trim(),
+    roastLevel: draft.roastLevel ?? DEFAULT_ROAST_LEVEL,
+  };
   if (draft.age === 'frozen') input.storage = 'frozen';
   else input.storage = 'sealed';
   if (draft.roastDate) input.roastDate = draft.roastDate;

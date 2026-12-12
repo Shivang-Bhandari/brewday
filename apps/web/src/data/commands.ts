@@ -10,7 +10,7 @@
  */
 import type { Table } from 'dexie';
 
-import { diffDays, newId } from '../contracts';
+import { DEFAULT_ROAST_LEVEL, diffDays, newId } from '../contracts';
 import type {
   Assignment,
   Bag,
@@ -181,6 +181,7 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
       checkName(input.name, 'name');
       if (input.roastDate !== undefined) checkDate(input.roastDate, 'roastDate');
       if (input.ageChip !== undefined) checkAgeChip(input.ageChip);
+      if (input.roastLevel !== undefined) checkRoastLevel(input.roastLevel);
       if (input.storage !== undefined) checkStorage(input.storage);
       if (input.gramsTotal !== undefined) checkPositive(input.gramsTotal, 'gramsTotal');
       const methodIds = input.methodIds ?? [];
@@ -189,8 +190,8 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
       return write([db.bags, db.log, db.settings, db.methods], async (ctx) => {
         for (const id of methodIds) await requireMethod(db, id);
         const settings = await requireSettings(db);
-        // NewBagInput has no roastLevel, so a new bag gets the default (medium) curve.
-        const freshness = core.defaultCurve(undefined);
+        const roastLevel = input.roastLevel ?? DEFAULT_ROAST_LEVEL;
+        const freshness = core.defaultCurve(roastLevel);
         const draft: Bag = {
           id: newId(),
           createdAt: ctx.stamp,
@@ -199,6 +200,7 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
           ...(input.roaster !== undefined && { roaster: input.roaster }),
           ...(input.roastDate !== undefined && { roastDate: input.roastDate }),
           ...(input.ageChip !== undefined && { ageChip: input.ageChip }),
+          roastLevel,
           ...(input.sourceUrl !== undefined && { sourceUrl: input.sourceUrl }),
           gramsTotal: input.gramsTotal ?? DEFAULT_GRAMS_TOTAL,
           doseGrams: settings.defaultDoseGrams,

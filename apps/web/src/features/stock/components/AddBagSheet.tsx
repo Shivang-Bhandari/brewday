@@ -28,7 +28,7 @@ import {
 import { COFFEE_LOOKUP_ENABLED } from './flags';
 import { MethodChecklist } from './MethodChecklist';
 import { TextField } from './TextField';
-import { AGE_OPTIONS, STORAGE_OPTIONS } from './words';
+import { AGE_OPTIONS, ROAST_LEVEL_OPTIONS, STORAGE_OPTIONS } from './words';
 
 export interface AddBagSheetProps {
   open: boolean;
@@ -168,6 +168,12 @@ function AddBagForm({
         autoComplete="off"
         value={state.roaster}
         onValueChange={(value) => dispatch({ type: 'text', field: 'roaster', value })}
+      />
+      <ChipGroup
+        label="Roast level"
+        options={ROAST_LEVEL_OPTIONS}
+        value={state.roastLevel}
+        onValueChange={(value) => dispatch({ type: 'roast_level', value })}
       />
 
       <div>

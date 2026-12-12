@@ -55,9 +55,31 @@ describe('Beans list', () => {
       storage: 'sealed',
       gramsTotal: 250,
       methodIds: [],
-      freshness: core.defaultCurve(),
+      roastLevel: 'light',
+      freshness: core.defaultCurve('light'),
     });
     expect(bag!.roaster).toBeUndefined();
+  });
+
+  it('shows roast level with light picked, and saves another level when one is picked', async () => {
+    renderStock(h);
+    await screen.findByText(/No coffees yet/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a coffee' })[0]!);
+    const sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
+    const roast = within(sheet).getByRole('radiogroup', { name: 'Roast level' });
+    expect(within(roast).getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), {
+      target: { value: 'Mysore Nuggets' },
+    });
+    fireEvent.click(within(roast).getByRole('radio', { name: 'Dark' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save coffee' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () => expect(await h.db.bags.count()).toBe(1));
+    const [bag] = await h.db.bags.toArray();
+    expect(bag).toMatchObject({ roastLevel: 'dark', freshness: core.defaultCurve('dark') });
   });
 
   it('refuses to save without a name, says why and moves focus to the name', async () => {
@@ -173,10 +195,20 @@ describe('Beans list', () => {
   });
 
   it('groups bags: rotation, frozen, and finished collapsed with the finish date', async () => {
-    const a = await h.commands.addBag({ name: 'Alpha', roaster: 'R1', ageChip: 'two_weeks' });
-    await h.commands.addBag({ name: 'Bravo', ageChip: 'this_week' });
-    await h.commands.addBag({ name: 'Cold One', storage: 'frozen', ageChip: 'two_weeks' });
-    const d = await h.commands.addBag({ name: 'Done', ageChip: 'older' });
+    const a = await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Alpha',
+      roaster: 'R1',
+      ageChip: 'two_weeks',
+    });
+    await h.commands.addBag({ roastLevel: 'medium', name: 'Bravo', ageChip: 'this_week' });
+    await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Cold One',
+      storage: 'frozen',
+      ageChip: 'two_weeks',
+    });
+    const d = await h.commands.addBag({ roastLevel: 'medium', name: 'Done', ageChip: 'older' });
     await h.commands.finishBag(d.id);
 
     renderStock(h);
@@ -202,7 +234,11 @@ describe('Beans list', () => {
   });
 
   it('shows a stale warning on the bag the latest plan says will go stale', async () => {
-    const bag = await h.commands.addBag({ name: 'Big Bag', ageChip: 'two_weeks' });
+    const bag = await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Big Bag',
+      ageChip: 'two_weeks',
+    });
     await h.planner.replan('manual');
     await h.db.planMeta.put({
       id: 'latest',

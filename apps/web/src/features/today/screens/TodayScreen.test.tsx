@@ -22,7 +22,7 @@ afterEach(async () => {
 
 /** A rested bag (roasted 13 days before today), in rotation. */
 function addRested(name: string, extra: Partial<Parameters<Harness['cmd']['addBag']>[0]> = {}) {
-  return h.cmd.addBag({ name, roastDate: '2026-12-01', ...extra });
+  return h.cmd.addBag({ roastLevel: 'medium', name, roastDate: '2026-12-01', ...extra });
 }
 
 async function todayBagId(slot = 0): Promise<string> {
@@ -350,7 +350,7 @@ describe('swap sheet', () => {
     if (!pourOver) throw new Error('seeded Pour-over missing');
     const a = await addRested('Kenya AA');
     const b = await addRested('Ethiopia Guji', { gramsTotal: 100 });
-    await h.cmd.addBag({ name: 'Too Fresh', roastDate: '2026-12-13' }); // resting
+    await h.cmd.addBag({ roastLevel: 'medium', name: 'Too Fresh', roastDate: '2026-12-13' }); // resting
     await addRested('In The Freezer', { storage: 'frozen' });
     await addRested('Slow Only', { methodIds: [pourOver.id] }); // 12 min > 10 min today
     const c = await addRested('Colombia Huila');
@@ -512,7 +512,12 @@ describe('empty and broken states', () => {
   });
 
   it('shows a stale warning with a link to Schedule', async () => {
-    await h.cmd.addBag({ name: 'Old Estate', roastDate: '2026-11-01', gramsTotal: 1000 });
+    await h.cmd.addBag({
+      roastLevel: 'medium',
+      name: 'Old Estate',
+      roastDate: '2026-11-01',
+      gramsTotal: 1000,
+    });
     await addRested('Kenya AA');
     await h.planner.replan('manual');
     renderToday(h.deps);

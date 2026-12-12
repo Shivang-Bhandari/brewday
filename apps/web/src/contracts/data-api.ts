@@ -1,7 +1,7 @@
 import type { BagState, PlanResult, PlanWarning } from './core-api';
 import type { LogEntry } from './log';
 import type {
-  AgeChip, Assignment, Bag, BagStatus, BagStorage, BaseRecord, BrewMethod, DayPlan, Id, ISODate, Settings, SwapReason,
+  AgeChip, Assignment, Bag, BagStatus, BagStorage, BaseRecord, BrewMethod, DayPlan, Id, ISODate, RoastLevel, Settings, SwapReason,
 } from './types';
 
 /** Implemented by wave 1, package 3 (src/data). */
@@ -38,6 +38,7 @@ export interface DataCommands {
 
 export interface NewBagInput {
   name: string; roaster?: string; roastDate?: ISODate; ageChip?: AgeChip;
+  roastLevel?: RoastLevel;      // DEFAULT_ROAST_LEVEL when left out (owner, 2026-12-12)
   storage?: BagStorage; gramsTotal?: number; sourceUrl?: string; methodIds?: Id[];
 }
 

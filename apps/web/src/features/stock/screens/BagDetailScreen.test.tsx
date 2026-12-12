@@ -20,7 +20,12 @@ async function openBag(
   name = 'Kenya AA',
   extra: Parameters<Harness['commands']['addBag']>[0] = { name },
 ) {
-  const bag = await h.commands.addBag({ ageChip: 'two_weeks', ...extra, name });
+  const bag = await h.commands.addBag({
+    roastLevel: 'medium',
+    ageChip: 'two_weeks',
+    ...extra,
+    name,
+  });
   const view = renderStock(h, `/stock/${bag.id}`);
   await screen.findByRole('heading', { level: 1, name });
   return { bag, ...view };
@@ -70,7 +75,11 @@ describe('Bag page', () => {
 
   it('correcting grams and finishing the bag update the page, the list and the plan', async () => {
     const { bag, router } = await openBag();
-    const other = await h.commands.addBag({ name: 'Other', ageChip: 'two_weeks' });
+    const other = await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Other',
+      ageChip: 'two_weeks',
+    });
     await h.planner.replan('manual');
     const planned = async () =>
       new Set(
@@ -248,7 +257,11 @@ describe('Bag page', () => {
   it('describes brews, undos, swaps, ratings and corrections in plain words, newest first', async () => {
     const methods = await h.db.methods.toArray();
     expect(methods.length).toBeGreaterThan(0);
-    const other = await h.commands.addBag({ name: 'Other', ageChip: 'two_weeks' });
+    const other = await h.commands.addBag({
+      roastLevel: 'medium',
+      name: 'Other',
+      ageChip: 'two_weeks',
+    });
     const { bag } = await openBag();
     await h.planner.replan('manual');
     const brew = await h.commands.logBrewed('2026-12-14', 0, bag.id);

@@ -86,7 +86,8 @@ describe('addBag', () => {
       doseGrams: 15,
       rank: 1,
       methodIds: [],
-      freshness: core.defaultCurve('medium'),
+      roastLevel: 'light',
+      freshness: core.defaultCurve('light'),
       storage: 'sealed',
       frozenDays: 0,
       status: 'in_rotation',
@@ -99,6 +100,17 @@ describe('addBag', () => {
     expect(planner.triggers).toEqual(['data_changed']);
   });
 
+  it('stores the roast level chosen, with its curve, and rejects an unknown one', async () => {
+    const dark = await cmd.addBag({ name: 'Dark', roastLevel: 'dark', roastDate: '2026-12-01' });
+    expect(await bag(dark.id)).toMatchObject({
+      roastLevel: 'dark',
+      freshness: core.defaultCurve('dark'),
+    });
+    await expect(
+      cmd.addBag({ name: 'X', roastLevel: 'blonde' as unknown as 'light' }),
+    ).rejects.toBeInstanceOf(DataValidationError);
+  });
+
   it('ranks each new bag last and uses settings for the dose', async () => {
     await cmd.updateSettings({ defaultDoseGrams: 18 });
     const a = await cmd.addBag({ name: 'A' });
@@ -108,7 +120,7 @@ describe('addBag', () => {
   });
 
   it('is resting before restDays and in rotation from restDays on, or when age is unknown', async () => {
-    const restDays = core.defaultCurve().restDays; // 5 for medium
+    const restDays = core.defaultCurve('light').restDays; // new bags default to light
     const young = await cmd.addBag({ name: 'Young', roastDate: addDays(TODAY, -(restDays - 1)) });
     const rested = await cmd.addBag({ name: 'Rested', roastDate: addDays(TODAY, -restDays) });
     const chip = await cmd.addBag({ name: 'Chip', ageChip: 'this_week' }); // 4 days

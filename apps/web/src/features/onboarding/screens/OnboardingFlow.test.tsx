@@ -36,8 +36,11 @@ async function doBrewStep(cups = '2 cups', method = /AeroPress/) {
   await heading1('Add your coffees');
 }
 
-/** Step 2: one row per name, each with the "2 weeks" chip, then Next. */
-async function doCoffeesStep(names: string[]) {
+/**
+ * Step 2: one row per name, each with the "2 weeks" chip, then Next. A roast level given
+ * for a row is picked; light, the default, is checked on every row before that.
+ */
+async function doCoffeesStep(names: string[], roast: Record<number, string> = {}) {
   for (let i = 2; i < names.length; i++) await click('Add another coffee');
   const rows = screen.getAllByRole('group').filter((g) => g.tagName === 'FIELDSET');
   expect(rows).toHaveLength(names.length);
@@ -47,6 +50,11 @@ async function doCoffeesStep(names: string[]) {
       target: { value: name },
     });
     fireEvent.click(within(row).getByRole('radio', { name: '2 weeks' }));
+    expect(within(row).getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    const level = roast[i];
+    if (level) fireEvent.click(within(row).getByRole('radio', { name: level }));
   });
   expect(unnamedControls()).toEqual([]);
   await click('Next');
@@ -75,7 +83,7 @@ describe('the full first-time flow', () => {
     await doBrewStep();
     await waitFor(async () => expect((await env!.db.settings.toArray())[0]?.cupsPerDay).toBe(2));
 
-    await doCoffeesStep(['Monsoon Valley Honey', 'Shade Grove Washed']);
+    await doCoffeesStep(['Monsoon Valley Honey', 'Shade Grove Washed'], { 1: 'Dark' });
     expect(router.state.location.pathname).toBe('/onboarding/rank');
     await click('Move Monsoon Valley Honey down');
     expect(rankedNames()).toEqual(['Shade Grove Washed', 'Monsoon Valley Honey']);
@@ -95,6 +103,10 @@ describe('the full first-time flow', () => {
     const week = screen.getByRole('list', { name: 'Your week' });
     expect(within(week).getAllByRole('listitem').length).toBeGreaterThan(0);
     expect(await activeBagsByRank(env)).toEqual(['Shade Grove Washed', 'Monsoon Valley Honey']);
+    const roastLevels = Object.fromEntries(
+      (await env.db.bags.toArray()).map((b) => [b.name, b.roastLevel]),
+    );
+    expect(roastLevels).toEqual({ 'Monsoon Valley Honey': 'light', 'Shade Grove Washed': 'dark' });
     const thursday = (await env.db.dayPlans.toArray()).find((d) => d.date === '2026-12-17');
     expect(thursday).toMatchObject({ busyness: 5, important: true, source: 'manual' });
     expect((await env.db.settings.toArray())[0]?.onboardingDone).toBe(false);
