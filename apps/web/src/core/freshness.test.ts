@@ -96,8 +96,15 @@ describe('ageDays', () => {
   });
 
   it('uses the age chip when the roast date is missing', () => {
-    expect(ageDays(bag({ ageChip: 'two_weeks' }), TODAY)).toBe(14);
-    expect(ageDays(bag({ ageChip: 'older', frozenDays: 2 }), TODAY)).toBe(40);
+    const addedToday = { createdAt: `${TODAY}T07:00:00+05:30` };
+    expect(ageDays(bag({ ...addedToday, ageChip: 'two_weeks' }), TODAY)).toBe(14);
+    expect(ageDays(bag({ ...addedToday, ageChip: 'older', frozenDays: 2 }), TODAY)).toBe(40);
+  });
+
+  it('keeps ageing a bag added with only an age chip', () => {
+    const chipOnly = bag({ createdAt: '2026-12-01T07:00:00+05:30', ageChip: 'two_weeks' });
+    expect(ageDays(chipOnly, '2026-12-01')).toBe(14);
+    expect(ageDays(chipOnly, TODAY)).toBe(27);
   });
 
   it('prefers the exact roast date over the chip', () => {
@@ -163,10 +170,13 @@ describe('freshnessFactor', () => {
   });
 
   it('uses the age chip when there is no roast date', () => {
-    expect(freshnessFactor(bag({ ageChip: 'older' }), TODAY, TODAY)).toBeCloseTo(
-      1 - 0.7 * (14 / 17),
-      12,
-    );
+    expect(
+      freshnessFactor(
+        bag({ createdAt: `${TODAY}T07:00:00+05:30`, ageChip: 'older' }),
+        TODAY,
+        TODAY,
+      ),
+    ).toBeCloseTo(1 - 0.7 * (14 / 17), 12);
   });
 });
 

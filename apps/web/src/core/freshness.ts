@@ -2,7 +2,7 @@
  * Freshness: how good a bag tastes on a given day (wave 1 brief section 2.3).
  * Pure functions. Dates come in as arguments; nothing here reads the clock.
  */
-import { addDays, diffDays } from '../contracts';
+import { addDays, diffDays, isISODate } from '../contracts';
 import type { AgeChip, Bag, FreshnessCurve, ISODate } from '../contracts';
 
 type RoastLevel = NonNullable<Bag['roastLevel']>;
@@ -42,10 +42,18 @@ export function estimateRoastDate(chip: AgeChip, today: ISODate): ISODate | null
   return days === null ? null : addDays(today, -days);
 }
 
-/** The roast date to use for a bag: the exact one, else the one its age chip implies, else null. */
+/**
+ * The roast date to use for a bag: the exact one, else the one its age chip implied on the
+ * day the bag was added, else null. The chip is anchored to the day it was given (the local
+ * date in createdAt), so a bag added "two weeks old" keeps getting older. `today` is only the
+ * fallback when createdAt has no readable date.
+ */
 export function effectiveRoastDate(bag: Bag, today: ISODate): ISODate | null {
   if (bag.roastDate) return bag.roastDate;
-  if (bag.ageChip) return estimateRoastDate(bag.ageChip, today);
+  if (bag.ageChip) {
+    const added = bag.createdAt.slice(0, 10);
+    return estimateRoastDate(bag.ageChip, isISODate(added) ? added : today);
+  }
   return null;
 }
 
