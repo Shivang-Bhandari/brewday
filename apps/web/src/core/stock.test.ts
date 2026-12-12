@@ -52,6 +52,20 @@ const finished = (id: string, at: string): LogEntry => ({
 });
 
 describe('gramsLeft', () => {
+  it('ignores a taken-back finish, whichever way the brew and its finish sort', () => {
+    // The brew that emptied the bag and its auto-finish share `at`; ids decide their order.
+    const at = '2026-12-14T08:00:00+05:30';
+    const later = '2026-12-14T08:00:05+05:30';
+    const small = { gramsTotal: 15, status: 'in_rotation' as const };
+    for (const [b, f] of [
+      ['e-1', 'e-2'],
+      ['e-2', 'e-1'],
+    ] as const) {
+      const log = [brewed(b, at), finished(f, at), unbrewed('e-3', later, b)];
+      expect(gramsLeft(bag(small), log)).toBe(15);
+    }
+  });
+
   it('starts at gramsTotal with an empty log', () => {
     expect(gramsLeft(bag(), [])).toBe(250);
   });
@@ -142,8 +156,8 @@ describe('gramsLeft', () => {
     });
   });
 
-  it('finished sets 0', () => {
-    expect(gramsLeft(bag(), [finished('1', T)])).toBe(0);
+  it('finished sets 0 while the bag is finished', () => {
+    expect(gramsLeft(bag({ status: 'finished' }), [finished('1', T)])).toBe(0);
   });
 
   it('never goes below 0', () => {

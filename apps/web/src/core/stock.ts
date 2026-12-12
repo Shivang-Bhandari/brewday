@@ -19,7 +19,8 @@ function compareEntries(a: LogEntry, b: LogEntry): number {
 /**
  * Grams left in a bag. Starts at gramsTotal and walks this bag's entries in order of `at`, then `id`:
  * brewed subtracts, unbrewed adds back the brew it names (once, and only after that brew),
- * grams_corrected sets the value, finished sets 0. The result is clamped at 0.
+ * grams_corrected sets the value, finished sets 0 (only while the bag is still finished).
+ * The result is clamped at 0.
  */
 export function gramsLeft(bag: Bag, log: readonly LogEntry[]): number {
   const brewedIds = new Set<string>();
@@ -51,7 +52,10 @@ export function gramsLeft(bag: Bag, log: readonly LogEntry[]): number {
         grams = e.gramsLeft;
         break;
       case 'finished':
-        grams = 0;
+        // A bag that is not finished had its finish taken back (undoing the brew that emptied
+        // it). Its finished entries then no longer count. Without this, the result hung on
+        // whether the auto-finish sorted before or after its brew, which share an `at`.
+        if (bag.status === 'finished') grams = 0;
         break;
       default:
         break;
