@@ -1,30 +1,26 @@
 /**
- * Feature: onboarding. Wave 1 placeholder: one screen saying "Coming in wave 2".
- * Wave 2 replaces this file with the real routes; nothing else needs to change.
+ * Feature: onboarding, the first-time flow (wave 2 brief section 1).
+ *
+ * Routes, under the app shell's onboarding guard (which sends first-time users to
+ * /onboarding and sends /onboarding to / once onboarding is done):
+ *   /onboarding          step 1, how you brew
+ *   /onboarding/coffees  step 2, add your coffees
+ *   /onboarding/rank     step 3, rank them
+ *   /onboarding/days     step 4, mark the hard days
+ *   /onboarding/reveal   step 5, the reveal
+ * One route element holds the flow's reducer; the URL follows the reducer's step.
  *
  * Contract with the app shell (apps/web/src/app):
- * - export `routes: RouteObject[]` from react-router. Paths are relative to the root ("plan",
- *   not "/plan"); use `index: true` for "/".
- * - put the route's tab in `handle: { tab: 'today' | 'plan' | 'stock' | 'settings' }`. The shell
- *   shows the tab bar, with that tab active, only on routes that name a tab.
- * No `tab` in its handle, so the app shell hides the tab bar here.
+ * - export `routes: RouteObject[]` from react-router. Paths are relative to the root.
+ * - no `tab` in the handle, so the app shell hides the tab bar here.
  * - the shell adds an error boundary to every route.
  * - features never import the app or each other.
  */
-import { EmptyState } from '@brewday/ui/components/empty-state';
-import { PageHeader } from '@brewday/ui/components/page-header';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import type { RouteObject } from 'react-router';
 
-function Placeholder() {
-  return createElement(
-    Fragment,
-    null,
-    createElement(PageHeader, { title: 'Welcome to Brewday' }),
-    createElement(EmptyState, { message: 'Coming in wave 2.' }),
-  );
-}
+import { OnboardingFlow } from './screens/OnboardingFlow';
 
 export const routes: RouteObject[] = [
-  { path: 'onboarding/*', element: createElement(Placeholder) },
+  { path: 'onboarding/*', element: createElement(OnboardingFlow) },
 ];

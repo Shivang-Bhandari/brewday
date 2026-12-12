@@ -1,29 +1,17 @@
 /**
- * Feature: settings. Wave 1 placeholder: one screen saying "Coming in wave 2".
- * Wave 2 replaces this file with the real routes; nothing else needs to change.
+ * Feature: settings (wave 2, package 8). The Settings tab.
  *
  * Contract with the app shell (apps/web/src/app):
- * - export `routes: RouteObject[]` from react-router. Paths are relative to the root ("plan",
- *   not "/plan"); use `index: true` for "/".
- * - put the route's tab in `handle: { tab: 'today' | 'plan' | 'stock' | 'settings' }`. The shell
- *   shows the tab bar, with that tab active, only on routes that name a tab.
+ * - export `routes: RouteObject[]` from react-router. Paths are relative to the root.
+ * - the route's tab is in `handle: { tab }`; the shell shows the tab bar on routes that name one.
  * - the shell adds an error boundary to every route.
  * - features never import the app or each other.
  */
-import { EmptyState } from '@brewday/ui/components/empty-state';
-import { PageHeader } from '@brewday/ui/components/page-header';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import type { RouteObject } from 'react-router';
 
-function Placeholder() {
-  return createElement(
-    Fragment,
-    null,
-    createElement(PageHeader, { title: 'Settings' }),
-    createElement(EmptyState, { message: 'Coming in wave 2.' }),
-  );
-}
+import { SettingsScreen } from './screens/SettingsScreen';
 
 export const routes: RouteObject[] = [
-  { path: 'settings', element: createElement(Placeholder), handle: { tab: 'settings' } },
+  { path: 'settings', element: createElement(SettingsScreen), handle: { tab: 'settings' } },
 ];

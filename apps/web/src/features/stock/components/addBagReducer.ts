@@ -1,0 +1,139 @@
+/*
+ * The add-a-coffee sheet's short-lived state, as a typed reducer (wave 2 brief section 0).
+ * It holds only what is being typed; the bag is written once, with addBag, on Save.
+ */
+import type { AgeChip, BagStorage, Id, ISODate, NewBagInput } from '../../../contracts';
+
+export const DEFAULT_GRAMS = 250;
+
+export interface AddBagState {
+  name: string;
+  roaster: string;
+  /** Age as a chip, or an exact roast date. */
+  roastBy: 'chip' | 'date';
+  ageChip: AgeChip | undefined;
+  roastDate: ISODate | undefined;
+  storage: BagStorage;
+  gramsTotal: number;
+  /** Methods the person unticked. None unticked means every method suits the bag. */
+  unticked: Id[];
+  origin: string;
+  process: string;
+  sourceUrl: string;
+  showMore: boolean;
+  /** Set after a Save with problems, so errors show only once they matter. */
+  triedToSave: boolean;
+  saving: boolean;
+  saveFailed: boolean;
+}
+
+export const initialAddBagState: AddBagState = {
+  name: '',
+  roaster: '',
+  roastBy: 'chip',
+  ageChip: undefined,
+  roastDate: undefined,
+  storage: 'sealed',
+  gramsTotal: DEFAULT_GRAMS,
+  unticked: [],
+  origin: '',
+  process: '',
+  sourceUrl: '',
+  showMore: false,
+  triedToSave: false,
+  saving: false,
+  saveFailed: false,
+};
+
+type TextKey = 'name' | 'roaster' | 'origin' | 'process' | 'sourceUrl';
+
+export type AddBagAction =
+  | { type: 'text'; field: TextKey; value: string }
+  | { type: 'roast_by'; value: 'chip' | 'date' }
+  | { type: 'age_chip'; value: AgeChip }
+  | { type: 'roast_date'; value: ISODate | undefined }
+  | { type: 'storage'; value: BagStorage }
+  | { type: 'grams'; value: number }
+  | { type: 'method'; id: Id; checked: boolean }
+  | { type: 'show_more' }
+  | { type: 'save_start' }
+  | { type: 'save_invalid' }
+  | { type: 'save_failed' }
+  | { type: 'reset' };
+
+export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagState {
+  switch (action.type) {
+    case 'text':
+      return { ...state, [action.field]: action.value };
+    case 'roast_by':
+      return { ...state, roastBy: action.value };
+    case 'age_chip':
+      return { ...state, ageChip: action.value };
+    case 'roast_date':
+      return { ...state, roastDate: action.value };
+    case 'storage':
+      return { ...state, storage: action.value };
+    case 'grams':
+      return { ...state, gramsTotal: action.value };
+    case 'method': {
+      const rest = state.unticked.filter((id) => id !== action.id);
+      return { ...state, unticked: action.checked ? rest : [...rest, action.id] };
+    }
+    case 'show_more':
+      return { ...state, showMore: true };
+    case 'save_start':
+      return { ...state, triedToSave: true, saving: true, saveFailed: false };
+    case 'save_invalid':
+      return { ...state, triedToSave: true, saving: false };
+    case 'save_failed':
+      return { ...state, saving: false, saveFailed: true };
+    case 'reset':
+      return initialAddBagState;
+  }
+}
+
+export interface AddBagErrors {
+  name?: string;
+  sourceUrl?: string;
+  methods?: string;
+}
+
+export function validateAddBag(state: AddBagState, methodIds: readonly Id[]): AddBagErrors {
+  const errors: AddBagErrors = {};
+  if (state.name.trim() === '') errors.name = 'Give the coffee a name.';
+  const url = state.sourceUrl.trim();
+  if (url !== '' && !/^https?:\/\/\S+$/i.test(url)) {
+    errors.sourceUrl = 'Start the link with https://';
+  }
+  if (methodIds.length > 0 && methodIds.every((id) => state.unticked.includes(id))) {
+    errors.methods = 'Tick at least one method.';
+  }
+  return errors;
+}
+
+/** What addBag gets, and the extra fields (origin, process) set right after with updateBag. */
+export function toBagInput(
+  state: AddBagState,
+  allMethodIds: readonly Id[],
+): { input: NewBagInput; extra: { origin?: string; process?: string } } {
+  const trim = (s: string) => (s.trim() === '' ? undefined : s.trim());
+  const ticked = allMethodIds.filter((id) => !state.unticked.includes(id));
+  const input: NewBagInput = {
+    name: state.name.trim(),
+    storage: state.storage,
+    gramsTotal: state.gramsTotal,
+    methodIds: ticked.length === allMethodIds.length ? [] : ticked,
+  };
+  const roaster = trim(state.roaster);
+  if (roaster) input.roaster = roaster;
+  const sourceUrl = trim(state.sourceUrl);
+  if (sourceUrl) input.sourceUrl = sourceUrl;
+  if (state.roastBy === 'date' && state.roastDate) input.roastDate = state.roastDate;
+  else if (state.roastBy === 'chip' && state.ageChip) input.ageChip = state.ageChip;
+  const extra: { origin?: string; process?: string } = {};
+  const origin = trim(state.origin);
+  if (origin) extra.origin = origin;
+  const process = trim(state.process);
+  if (process) extra.process = process;
+  return { input, extra };
+}
