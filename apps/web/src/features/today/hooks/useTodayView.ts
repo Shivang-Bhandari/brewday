@@ -57,15 +57,36 @@ export interface TodayView {
   swapCandidates: (slot: SlotView) => BagState[];
 }
 
-/** Today's date from the injected clock, refreshed when the page becomes visible again. */
+/** Milliseconds from `at` until just after the next local midnight (at least one second). */
+function msUntilNextLocalMidnight(at: Date): number {
+  const next = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1, 0, 0, 1);
+  return Math.max(1_000, next.getTime() - at.getTime());
+}
+
+/**
+ * Today's date from the injected clock, refreshed when the page becomes visible again and
+ * at local midnight, so an app left open shows the new day without a reload.
+ */
 export function useToday(now: () => Date): ISODate {
   const [today, setToday] = useState(() => todayLocal(now()));
   useEffect(() => {
+    const refresh = () => setToday(todayLocal(now()));
     const check = () => {
-      if (document.visibilityState === 'visible') setToday(todayLocal(now()));
+      if (document.visibilityState === 'visible') refresh();
     };
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        refresh();
+        schedule();
+      }, msUntilNextLocalMidnight(now()));
+    };
+    schedule();
     document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, [now]);
   return today;
 }

@@ -552,4 +552,16 @@ describe('accessibility and the date', () => {
     });
     expect(await screen.findByText(/^Tuesday,? 15 Dec$/)).toBeTruthy();
   });
+
+  it('moves to the new date at midnight while the page stays open and visible', async () => {
+    // A clock that starts two seconds before midnight and runs in real time.
+    const start = Date.now();
+    const base = new Date(2026, 11, 14, 23, 59, 58).getTime();
+    renderToday({ ...h.deps, now: () => new Date(base + (Date.now() - start)) });
+    expect(await screen.findByText(/^Monday,? 14 Dec$/)).toBeTruthy();
+    expect(document.visibilityState).toBe('visible');
+    expect(
+      await screen.findByText(/^Tuesday,? 15 Dec$/, undefined, { timeout: 8000 }),
+    ).toBeTruthy();
+  });
 });
