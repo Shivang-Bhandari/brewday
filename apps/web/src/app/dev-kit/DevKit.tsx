@@ -35,7 +35,7 @@ import { aeroPress, bags6, dayPlans6, FIXTURE_TODAY, onlyBag, pourOver } from '.
 import { RouterTabLink, TABS } from '../tabs';
 import { brewCardProps, dayRowProps, freshnessProps, sortableItems, weekday } from './fixtureProps';
 
-type Theme = 'green-bean' | 'guava-plum';
+type Theme = 'green-bean' | 'guava-plum' | 'mono';
 type Mode = 'light' | 'dark';
 
 /** Applies a theme and mode to <html> while the kit is open, and restores them after. */
@@ -53,7 +53,8 @@ function useThemePreview(theme: Theme, mode: Mode | 'system') {
 }
 
 function readInitial(params: URLSearchParams): { theme: Theme; mode: Mode | 'system' } {
-  const theme = params.get('theme') === 'guava-plum' ? 'guava-plum' : 'green-bean';
+  const asked = params.get('theme');
+  const theme: Theme = asked === 'guava-plum' || asked === 'mono' ? asked : 'green-bean';
   const mode = params.get('mode');
   return { theme, mode: mode === 'light' || mode === 'dark' ? mode : 'system' };
 }
@@ -116,6 +117,7 @@ export function DevKit() {
           options={[
             { value: 'green-bean', label: 'Green bean' },
             { value: 'guava-plum', label: 'Guava-plum' },
+            { value: 'mono', label: 'Monotone' },
           ]}
           value={theme}
           onValueChange={setTheme}

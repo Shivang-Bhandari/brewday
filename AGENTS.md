@@ -50,9 +50,10 @@ Every function in `core` and every member of `DataHooks`, `DataCommands` and `Pl
 ## Design system
 
 - Source of truth: design system v0.3 (see `docs/decisions.md` section 6). Tokens live in `packages/ui/src/styles/tokens.css`; Tailwind maps them in `globals.css`. Only Brewday colours exist in Tailwind (`bg-surface`, `text-text-muted` and so on), not the default palette.
-- All buttons are Liquid Glass: `glass` on solid colour cards, `glass-action` for the one primary button per screen. `glass-surface` for the tab bar and sheets, `glass-solid` as the solid fallback.
+- The app ships with the monotone theme (`data-theme="mono"`, decisions 9a): warm greys, a plum accent only on the main action, the chosen date and today's pick, DM Sans for all text, and no glass (the glass utilities are drawn flat in mono).
+- In the green bean and guava-plum themes, all buttons are Liquid Glass: `glass` on solid colour cards, `glass-action` for the one primary button per screen. `glass-surface` for the tab bar and sheets, `glass-solid` as the solid fallback.
 - Values marked `TODO(owner)` in `tokens.css` are placeholders the owner has not chosen. Do not treat them as final.
-- Never add SF Pro font files. Fraunces 600 is for display text only, never below 20px.
+- Never add SF Pro font files. Fraunces 600 is for display text only, never below 20px, and only outside mono.
 - Check contrast with `pnpm contrast`.
 
 ## shadcn/ui

@@ -202,6 +202,38 @@
   backdrop-filter: none;
 }
 
+/*
+ * Monotone theme: no Liquid Glass. Every glass utility is drawn flat (no blur, no
+ * highlights, at most a hairline), so buttons are solid plum, solid grey or plain.
+ */
+@layer utilities {
+  [data-theme='mono'] .glass,
+  [data-theme='mono'] .glass-card,
+  [data-theme='mono'] .glass-action,
+  [data-theme='mono'] .glass-tint,
+  [data-theme='mono'] .glass-surface {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  [data-theme='mono'] .glass {
+    background: var(--chip);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  [data-theme='mono'] .glass-card,
+  [data-theme='mono'] .glass-action {
+    border-color: transparent;
+  }
+  [data-theme='mono'] .glass-tint {
+    background: var(--chip);
+    border-color: transparent;
+  }
+  [data-theme='mono'] .glass-surface {
+    background: var(--surface-glass);
+  }
+}
+
 @layer base {
   html {
     background: var(--bg);

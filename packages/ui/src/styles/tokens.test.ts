@@ -42,6 +42,8 @@ describe('design tokens', () => {
     "[data-theme='green-bean'].dark",
     "[data-theme='guava-plum']",
     "[data-theme='guava-plum'].dark",
+    "[data-theme='mono']",
+    "[data-theme='mono'].dark",
   ])('%s defines every colour token', (selector) => {
     const css = block(selector);
     for (const name of REQUIRED) {

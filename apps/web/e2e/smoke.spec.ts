@@ -5,9 +5,9 @@ test('app loads with tokens applied and no axe violations', async ({ page }) => 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Brewday' })).toBeVisible();
 
-  // Tokens applied: the page background is the green bean light --bg (#F4F1E8).
+  // Tokens applied: the page background is the monotone light --bg (#F6F5F3).
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  expect(bg).toBe('rgb(244, 241, 232)');
+  expect(bg).toBe('rgb(246, 245, 243)');
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
