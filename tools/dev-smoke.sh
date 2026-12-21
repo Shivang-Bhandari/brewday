@@ -35,14 +35,14 @@ done
 
 status=0
 html=$(curl -sf -m 10 "http://localhost:$PORT/")
-if echo "$html" | grep -q "<title>Brewday</title>" && echo "$html" | grep -q 'data-theme="green-bean"'; then
-  echo "page: served, title Brewday, data-theme green-bean"
+if echo "$html" | grep -q "<title>Brewday</title>" && echo "$html" | grep -q 'data-theme="mono"'; then
+  echo "page: served, title Brewday, data-theme mono"
 else
   echo "page: FAIL"; status=1
 fi
 
 css=$(curl -sf -m 10 "http://localhost:$PORT/@fs$PWD/packages/ui/src/styles/globals.css?direct")
-for needle in '--bg: #f4f1e8' '--bg: #142a1d' '--bg: #faf0f2' '--bg: #1c1219' '.bg-bg' '.text-text-muted' '.font-display' '.text-display-xl'; do
+for needle in '--bg: #f4f1e8' '--bg: #142a1d' '--bg: #faf0f2' '--bg: #1c1219' '--bg: #f6f5f3' '--bg: #141312' '.bg-bg' '.text-text-muted' '.font-display' '.text-display-xl'; do
   if echo "$css" | grep -qF -- "$needle"; then echo "css: has $needle"; else echo "css: MISSING $needle"; status=1; fi
 done
 

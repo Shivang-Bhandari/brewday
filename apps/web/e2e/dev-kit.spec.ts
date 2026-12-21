@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 /*
- * Axe on /dev/kit (wave 1 brief 4.6 and 4.7) in all four theme combinations, plus with
+ * Axe on /dev/kit (wave 1 brief 4.6 and 4.7) in all six theme combinations, plus with
  * the sheet and the confirmation dialog open.
  *
  * /dev/kit exists only in development builds. The Playwright web server runs a production
@@ -21,6 +21,8 @@ const combos = [
   ['green-bean', 'dark'],
   ['guava-plum', 'light'],
   ['guava-plum', 'dark'],
+  ['mono', 'light'],
+  ['mono', 'dark'],
 ] as const;
 
 for (const [theme, mode] of combos) {

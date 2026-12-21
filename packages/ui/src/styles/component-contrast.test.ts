@@ -67,6 +67,8 @@ const COMBOS = [
   ['green-bean dark', "[data-theme='green-bean'].dark"],
   ['guava-plum light', "[data-theme='guava-plum']"],
   ['guava-plum dark', "[data-theme='guava-plum'].dark"],
+  ['mono light', "[data-theme='mono']"],
+  ['mono dark', "[data-theme='mono'].dark"],
 ] as const;
 
 const BLACK_40: RGBA = [0, 0, 0, 0.4];

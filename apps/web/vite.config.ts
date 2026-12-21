@@ -3,8 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Design system v0.3, green bean light: --bg #F4F1E8, --text #1F3D2B.
-const PAPER = '#f4f1e8';
+// Monotone theme, light --bg (the app ships with data-theme="mono").
+const PAPER = '#f6f5f3';
 
 /**
  * Where the app is served from. '/' by default; a host that serves it under a folder

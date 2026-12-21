@@ -1,12 +1,14 @@
 /*
  * Brewday design tokens, from design system v0.3 (Apple iOS kit style).
  *
- * Two themes, each with a light and a dark mode:
+ * Three themes, each with a light and a dark mode:
  *   <html data-theme="green-bean">            green bean, light
  *   <html data-theme="green-bean" class="dark"> green bean, dark
  *   <html data-theme="guava-plum">            guava-plum, light
  *   <html data-theme="guava-plum" class="dark"> guava-plum, dark
- * With no data-theme, green bean is used.
+ *   <html data-theme="mono">                  monotone (warm greys, plum accent), light
+ *   <html data-theme="mono" class="dark">     monotone, dark
+ * With no data-theme, green bean is used. The app ships with mono (index.html).
  *
  * Token names follow the wave 0 brief (section 9). Extra tokens (action, card,
  * chip, tab, success) come from the design system.
@@ -129,6 +131,63 @@
   --card-action-text: #2e1b27;
 }
 
+/*
+ * Monotone (owner's pick, Dec 2026, canvas version 6): warm greys do the work and one
+ * accent, plum, marks only the main action, the chosen date and today's pick. No glass:
+ * the glass utilities are drawn flat in this theme (globals.css). All text is DM Sans.
+ */
+[data-theme='mono'] {
+  color-scheme: light;
+  --bg: #f6f5f3;
+  --surface: #ffffff;
+  --surface-glass: #f6f5f3; /* solid: no glass in the monotone theme */
+  --text: #1f1c1a;
+  --text-muted: #5e5853;
+  --accent: #6e3a5c;
+  --accent-text: #ffffff;
+  --danger: #ff3b30;
+  --success: #34c759;
+  --border: rgba(31, 28, 26, 0.12);
+  --focus: #1f1c1a;
+
+  --action: #6e3a5c;
+  --action-text: #ffffff;
+  --card: #ffffff;
+  --card-text: #1f1c1a;
+  --card-sub: #5e5853;
+  --chip: #efedea;
+  /* The selected tab stays in ink: the accent is kept for the three places above. */
+  --tab: #1f1c1a;
+  --card-action: #6e3a5c;
+  --card-action-text: #ffffff;
+}
+
+[data-theme='mono'].dark,
+.dark [data-theme='mono'] {
+  color-scheme: dark;
+  --bg: #141312;
+  --surface: #1f1d1b;
+  --surface-glass: #141312;
+  --text: #f2efeb;
+  --text-muted: #b3aba4;
+  --accent: #d9a3c6;
+  --accent-text: #141312;
+  --danger: #ff453a;
+  --success: #30d158;
+  --border: rgba(242, 239, 235, 0.12);
+  --focus: #f2efeb;
+
+  --action: #d9a3c6;
+  --action-text: #141312;
+  --card: #1f1d1b;
+  --card-text: #f2efeb;
+  --card-sub: #b3aba4;
+  --chip: #2a2725;
+  --tab: #f2efeb;
+  --card-action: #d9a3c6;
+  --card-action-text: #141312;
+}
+
 /* Scales shared by every theme. */
 :root {
   --radius-s: 8px;
@@ -149,4 +208,13 @@
     sans-serif;
   /* Fraunces 600, self-hosted by the app (apps/web/public/fonts). Never below 20px. */
   --font-display-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+}
+
+/* The monotone theme sets every word in DM Sans (self-hosted, apps/web/public/fonts),
+   titles included, so it never loads Fraunces. */
+[data-theme='mono'] {
+  --font-ui:
+    'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-display-family: var(--font-ui);
 }

@@ -76,6 +76,14 @@ app -> features -> (@brewday/ui, data, core) -> contracts
 
 - 2026-12-12, owner: "Keep SHA-1 for git". The harness keeps SHA-256 for its own evidence hashes.
 
+## 9a. Monotone theme ships (overrides parts of 6 and 7)
+
+- 2026-12-21/22, owner: not happy with the design system; wants "a monotone app with brand colours as highlights". Picked plum as the accent, DM Sans for body text, then "DM Sans titles". Then "Update the live app".
+- The app ships with `data-theme="mono"`: warm greys, one plum accent (light `#6e3a5c`, dark `#d9a3c6`) for the main action, the chosen date and today's pick. The selected tab stays in ink. Green bean and guava-plum stay in `tokens.css` and the dev kit.
+- No Liquid Glass in mono: `globals.css` draws every glass utility flat in that theme. This overrides "All buttons are Liquid Glass" (section 6) for mono only.
+- All mono text, titles included, is DM Sans (OFL 1.1, from github.com/google/fonts, ofl/dmsans), self-hosted as the latin variable subset in `apps/web/public/fonts/`. Fraunces stays for the other themes.
+- Source: version 6 on the owner's wireframe canvas.
+
 ## 10. Not decided yet (do not build)
 
 - CI workflow: none.
