@@ -82,6 +82,68 @@ describe('Beans list', () => {
     expect(bag).toMatchObject({ roastLevel: 'dark', freshness: core.defaultCurve('dark') });
   });
 
+  it('fills in the region and estate from the name, shows them, and saves them', async () => {
+    renderStock(h);
+    await screen.findByText(/No coffees yet/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a coffee' })[0]!);
+    const sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
+    const region = await within(sheet).findByLabelText<HTMLSelectElement>('Where it was grown');
+    expect(region.value).toBe('');
+    expect(within(sheet).queryByLabelText('Estate')).toBeNull();
+
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), {
+      target: { value: 'Attikan Estate' },
+    });
+    expect(region.value).toBe('biligiris');
+    expect(within(sheet).getByText(/Filled in from the coffee's name/)).toBeTruthy();
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Estate').value).toBe('Attikan');
+    const crop = within(sheet).getByRole('radiogroup', { name: 'Crop' });
+    expect(within(crop).getByRole('radio', { name: 'Not sure' }).ariaChecked).toBe('true');
+    fireEvent.click(within(crop).getByRole('radio', { name: '2025/26' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save coffee' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () =>
+      expect((await h.db.bags.toArray())[0]).toMatchObject({
+        name: 'Attikan Estate',
+        region: 'biligiris',
+        estate: 'Attikan',
+        harvestYear: 2025,
+      }),
+    );
+  });
+
+  it("keeps the person's own region over the name's, including Not set", async () => {
+    renderStock(h);
+    await screen.findByText(/No coffees yet/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a coffee' })[0]!);
+    const sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
+    const region = await within(sheet).findByLabelText<HTMLSelectElement>('Where it was grown');
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'Riverdale' } });
+    expect(region.value).toBe('sheveroys');
+    fireEvent.change(region, { target: { value: 'coorg' } });
+    expect(within(sheet).queryByText(/Filled in from the coffee's name/)).toBeNull();
+    // Riverdale was the Sheveroys guess, so it does not follow to Coorg.
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Estate').value).toBe('');
+    fireEvent.change(region, { target: { value: '' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save coffee' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () => expect(await h.db.bags.count()).toBe(1));
+    const [bag] = await h.db.bags.toArray();
+    expect(bag).not.toHaveProperty('region');
+    expect(bag).not.toHaveProperty('estate');
+  });
+
+  it('links to the Kaapi passport with the number of regions brewed', async () => {
+    const bag = await h.commands.addBag({ name: 'Attikan' });
+    await h.commands.updateBag(bag.id, { region: 'biligiris' });
+    await h.commands.logBrewed('2026-12-14', 0, bag.id);
+    renderStock(h);
+    const link = await screen.findByRole('link', { name: /Kaapi passport/ });
+    expect(link.getAttribute('href')).toBe('/passport');
+    expect(link.textContent).toContain('1 of 14 Indian regions brewed');
+  });
+
   it('refuses to save without a name, says why and moves focus to the name', async () => {
     renderStock(h);
     await screen.findByText(/No coffees yet/);

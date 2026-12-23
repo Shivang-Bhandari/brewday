@@ -314,3 +314,34 @@ describe('Bag page', () => {
     expect(await screen.findByText('That change was not saved. Please try again.')).toBeTruthy();
   });
 });
+
+describe('where it was grown', () => {
+  it('saves the region at once, then offers estate and crop', async () => {
+    const bag = await h.commands.addBag({ name: 'Mystery bag' });
+    renderStock(h, `/stock/${bag.id}`);
+    const region = await screen.findByLabelText<HTMLSelectElement>('Where it was grown');
+    expect(screen.queryByLabelText('Estate')).toBeNull();
+    fireEvent.change(region, { target: { value: 'coorg' } });
+    const estate = await screen.findByLabelText<HTMLInputElement>('Estate');
+    fireEvent.change(estate, { target: { value: 'Elkhill' } });
+    fireEvent.blur(estate);
+    fireEvent.click(screen.getByRole('radio', { name: '2024/25' }));
+    await waitFor(async () =>
+      expect(await h.db.bags.get(bag.id)).toMatchObject({
+        region: 'coorg',
+        estate: 'Elkhill',
+        harvestYear: 2024,
+      }),
+    );
+    const crop = screen.getByRole('radiogroup', { name: 'Crop' });
+    await waitFor(() =>
+      expect(within(crop).getByRole('radio', { name: '2024/25' }).ariaChecked).toBe('true'),
+    );
+    fireEvent.click(within(crop).getByRole('radio', { name: 'Not sure' }));
+    await waitFor(async () =>
+      expect(await h.db.bags.get(bag.id)).not.toHaveProperty('harvestYear'),
+    );
+    fireEvent.change(region, { target: { value: 'elsewhere' } });
+    await waitFor(() => expect(screen.queryByLabelText('Estate')).toBeNull());
+  });
+});

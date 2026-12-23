@@ -1,5 +1,5 @@
 /** Input checks at the edge of the data layer. Each throws DataValidationError. */
-import { isISODate } from '../contracts';
+import { COFFEE_REGION_IDS, isISODate } from '../contracts';
 import type { AgeChip, BagStorage, FreshnessCurve, ISODate, SwapReason } from '../contracts';
 import { DataValidationError } from './errors';
 
@@ -90,6 +90,14 @@ export function checkRoastLevel(value: unknown): void {
     (ROAST_LEVELS as readonly unknown[]).includes(value),
     'roastLevel must be light, medium or dark',
     'roastLevel',
+  );
+}
+
+export function checkRegion(value: unknown): void {
+  check(
+    value === 'elsewhere' || (COFFEE_REGION_IDS as readonly unknown[]).includes(value),
+    'region is not a known coffee region',
+    'region',
   );
 }
 

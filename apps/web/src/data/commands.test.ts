@@ -151,6 +151,39 @@ describe('addBag', () => {
   });
 });
 
+describe('where a coffee was grown (Kaapi passport)', () => {
+  it('saves region, estate and crop, clears them, and refuses values it does not know', async () => {
+    const { id } = await cmd.addBag({ name: 'Attikan' });
+    await cmd.updateBag(id, { region: 'biligiris', estate: 'Attikan', harvestYear: 2025 });
+    expect(await db.bags.get(id)).toMatchObject({
+      region: 'biligiris',
+      estate: 'Attikan',
+      harvestYear: 2025,
+    });
+    await cmd.updateBag(id, { region: undefined, estate: undefined, harvestYear: undefined });
+    const cleared = await db.bags.get(id);
+    expect(cleared).not.toHaveProperty('region');
+    expect(cleared).not.toHaveProperty('estate');
+
+    await expect(cmd.updateBag(id, { region: 'atlantis' as never })).rejects.toThrow(/region/);
+    await expect(cmd.updateBag(id, { estate: '  ' })).rejects.toThrow(/estate/);
+    await expect(cmd.updateBag(id, { harvestYear: 25 })).rejects.toThrow(/harvestYear/);
+  });
+
+  it('keeps a bag saved before these fields existed, and puts them in the export', async () => {
+    const old = await cmd.addBag({ name: 'Saved last week' });
+    const before = await db.bags.get(old.id);
+    await db.close();
+    await db.open();
+    expect(await db.bags.get(old.id)).toEqual(before);
+    await cmd.updateBag(old.id, { region: 'coorg' });
+    const file = JSON.parse(await (await cmd.exportAll()).text()) as {
+      tables: { bags: { region?: string }[] };
+    };
+    expect(file.tables.bags[0]?.region).toBe('coorg');
+  });
+});
+
 describe('updateBag', () => {
   it('patches fields and bumps updatedAt', async () => {
     const added = await cmd.addBag({ name: 'A' });

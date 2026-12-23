@@ -5,12 +5,16 @@
 import {
   DEFAULT_ROAST_LEVEL,
   type AgeChip,
+  type Bag,
+  type BagRegion,
   type BagStorage,
   type Id,
   type ISODate,
   type NewBagInput,
   type RoastLevel,
 } from '../../../contracts';
+import { placeFromText } from '../../../core';
+import type { NO_REGION } from './growWords';
 
 export const DEFAULT_GRAMS = 250;
 
@@ -27,6 +31,10 @@ export interface AddBagState {
   gramsTotal: number;
   /** Methods the person unticked. None unticked means every method suits the bag. */
   unticked: Id[];
+  /** What the person chose. Undefined until they touch the field; see grownPlace(). */
+  region: BagRegion | typeof NO_REGION | undefined;
+  estate: string | undefined;
+  harvestYear: number | undefined;
   origin: string;
   process: string;
   sourceUrl: string;
@@ -47,6 +55,9 @@ export const initialAddBagState: AddBagState = {
   storage: 'sealed',
   gramsTotal: DEFAULT_GRAMS,
   unticked: [],
+  region: undefined,
+  estate: undefined,
+  harvestYear: undefined,
   origin: '',
   process: '',
   sourceUrl: '',
@@ -67,6 +78,9 @@ export type AddBagAction =
   | { type: 'storage'; value: BagStorage }
   | { type: 'grams'; value: number }
   | { type: 'method'; id: Id; checked: boolean }
+  | { type: 'region'; value: string }
+  | { type: 'estate'; value: string }
+  | { type: 'harvest'; value: number | undefined }
   | { type: 'show_more' }
   | { type: 'save_start' }
   | { type: 'save_invalid' }
@@ -93,6 +107,12 @@ export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagS
       const rest = state.unticked.filter((id) => id !== action.id);
       return { ...state, unticked: action.checked ? rest : [...rest, action.id] };
     }
+    case 'region':
+      return { ...state, region: action.value as BagRegion | typeof NO_REGION };
+    case 'estate':
+      return { ...state, estate: action.value };
+    case 'harvest':
+      return { ...state, harvestYear: action.value };
     case 'show_more':
       return { ...state, showMore: true };
     case 'save_start':
@@ -104,6 +124,28 @@ export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagS
     case 'reset':
       return initialAddBagState;
   }
+}
+
+/**
+ * The region and estate as the form shows them: what the person chose, or, while they have
+ * not touched the field, what the coffee's name says. `fromName` is true when the shown
+ * region is the app's reading of the name.
+ */
+export function grownPlace(state: AddBagState): {
+  region: BagRegion | undefined;
+  estate: string;
+  fromName: boolean;
+} {
+  const guess = placeFromText(`${state.estate ?? ''} | ${state.name}`);
+  const touched = state.region !== undefined;
+  const region = touched ? state.region || undefined : guess?.region;
+  // The name's estate belongs to the guessed region, so it goes when another is chosen.
+  const guessedEstate = guess && guess.region === region ? (guess.estate ?? '') : '';
+  return {
+    region,
+    estate: state.estate ?? guessedEstate,
+    fromName: !touched && guess !== undefined,
+  };
 }
 
 export interface AddBagErrors {
@@ -125,11 +167,15 @@ export function validateAddBag(state: AddBagState, methodIds: readonly Id[]): Ad
   return errors;
 }
 
-/** What addBag gets, and the extra fields (origin, process) set right after with updateBag. */
+/** What addBag gets, and the extra fields NewBagInput lacks, set right after with updateBag. */
+export type BagExtra = Partial<
+  Pick<Bag, 'origin' | 'process' | 'region' | 'estate' | 'harvestYear'>
+>;
+
 export function toBagInput(
   state: AddBagState,
   allMethodIds: readonly Id[],
-): { input: NewBagInput; extra: { origin?: string; process?: string } } {
+): { input: NewBagInput; extra: BagExtra } {
   const trim = (s: string) => (s.trim() === '' ? undefined : s.trim());
   const ticked = allMethodIds.filter((id) => !state.unticked.includes(id));
   const input: NewBagInput = {
@@ -145,7 +191,15 @@ export function toBagInput(
   if (sourceUrl) input.sourceUrl = sourceUrl;
   if (state.roastBy === 'date' && state.roastDate) input.roastDate = state.roastDate;
   else if (state.roastBy === 'chip' && state.ageChip) input.ageChip = state.ageChip;
-  const extra: { origin?: string; process?: string } = {};
+  const extra: BagExtra = {};
+  const grown = grownPlace(state);
+  if (grown.region) extra.region = grown.region;
+  // Estate and crop are asked only for an Indian region, so they are saved only with one.
+  if (grown.region && grown.region !== 'elsewhere') {
+    const estate = trim(grown.estate);
+    if (estate) extra.estate = estate;
+    if (state.harvestYear !== undefined) extra.harvestYear = state.harvestYear;
+  }
   const origin = trim(state.origin);
   if (origin) extra.origin = origin;
   const process = trim(state.process);
