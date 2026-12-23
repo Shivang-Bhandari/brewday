@@ -35,7 +35,7 @@ async function expectPickWithReason(page: Page) {
   await expect(
     todayCard(page, pick ?? '').getByRole('button', { name: 'Brewed it' }),
   ).toBeVisible();
-  // The reason comes from the planner, for example "… is in its best days and keeps the
+  // The reason comes from the planner, for example "In its best days, and it keeps the
   // week varied." or "Thursday looks heavy, so it gets your favourite …".
   await expect(todayCard(page, pick ?? '').getByText(/best|heavy|favourite|varied/)).toBeVisible();
 }

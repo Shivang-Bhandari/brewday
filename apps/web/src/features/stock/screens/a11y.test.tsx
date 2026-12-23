@@ -66,7 +66,7 @@ describe('stock accessibility (jsdom)', () => {
     await screen.findByRole('dialog', { name: 'Add a coffee' });
     await screen.findByRole('checkbox', { name: /AeroPress/ });
     fireEvent.click(screen.getByRole('button', { name: 'Add origin, process or a link' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use the exact roast date' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a rough age instead' }));
     expectAccessible();
   });
 
