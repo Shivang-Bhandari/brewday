@@ -68,7 +68,7 @@ export function Segmented<T extends string = string>({
         disabled={disabled}
         orientation="horizontal"
         loop
-        className="flex rounded-md border border-border bg-surface p-0.5"
+        className="flex rounded-md border border-control bg-surface p-0.5"
       >
         {options.map((option) => (
           <RadioGroup.Item

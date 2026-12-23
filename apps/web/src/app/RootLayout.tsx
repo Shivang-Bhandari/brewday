@@ -18,6 +18,30 @@ function useActiveTab() {
 }
 
 /**
+ * Focuses the screen's h1. Some screens load their code or data first, so until the title is
+ * there (or when it is replaced once the data arrives) focus waits on <main>. Focus the person
+ * has moved somewhere else is left alone. Returns the clean-up.
+ */
+function focusTitle(main: HTMLElement): () => void {
+  let title: HTMLElement | null = null;
+  const tryTitle = () => {
+    const next = main.querySelector('h1');
+    if (!next || next === title) return;
+    title = next;
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+  };
+  tryTitle();
+  if (!title) main.focus({ preventScroll: true });
+  const observer = new MutationObserver(() => {
+    const active = document.activeElement;
+    if (active === main || active === document.body) tryTitle();
+  });
+  observer.observe(main, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+/**
  * Layout for every app route: the onboarding guard, the screen, and the tab bar.
  * The tab bar shows only on routes whose handle names a tab, so onboarding has none.
  */
@@ -29,11 +53,11 @@ export function RootLayout() {
   const main = useRef<HTMLElement>(null);
   const firstPath = useRef(pathname);
 
-  // After navigating, move focus to the new screen so screen readers start there.
+  // After navigating, move focus to the new screen's title so screen readers say where they are.
   useEffect(() => {
     if (pathname === firstPath.current) return;
     firstPath.current = pathname;
-    main.current?.focus({ preventScroll: true });
+    if (main.current) return focusTitle(main.current);
   }, [pathname]);
 
   const result = guard(settings, pathname);

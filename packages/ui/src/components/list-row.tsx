@@ -3,6 +3,7 @@
  * stock. A ListGroup is a rounded surface with dividers; each ListRow is one item in it.
  *
  * A row has a title, an optional subtitle, and optional leading and trailing content.
+ * Long text wraps; it is never cut off, so a long coffee name or reason can be read.
  * - With `onPress`, the whole row is one button (44 px tall at least).
  * - With `asChild`, the row's content goes inside your element, such as a router link:
  *   <ListRow asChild title="Kenya AA"><Link to="/stock/1" /></ListRow>
@@ -90,9 +91,9 @@ export function ListRow({
     <>
       {leading ? <span className="shrink-0">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body text-text">{title}</span>
+        <span className="text-body wrap-anywhere text-text">{title}</span>
         {subtitle ? (
-          <span className="truncate text-footnote text-text-muted">{subtitle}</span>
+          <span className="text-footnote wrap-anywhere text-text-muted">{subtitle}</span>
         ) : null}
       </span>
       {trailing ? <span className="shrink-0 text-subhead text-text-muted">{trailing}</span> : null}

@@ -103,7 +103,7 @@ export function NumberField({
           disabled={disabled || value <= min}
           tabIndex={-1}
         />
-        <div className="relative flex min-h-11 items-center rounded-md border border-border bg-surface focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+        <div className="relative flex min-h-11 items-center rounded-md border border-control bg-surface focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
           <input
             id={id}
             role="spinbutton"
