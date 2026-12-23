@@ -4,10 +4,11 @@
  */
 import type { PlanInput, PlanResult, PlannedSlot } from '../../contracts';
 import { improve } from './improve';
-import { HEAVY_DAY_WEIGHT, reasonFor } from './reasons';
+import { ageOn } from '../freshness';
+import { HEAVY_DAY_WEIGHT, phaseAt, reasonFor } from './reasons';
 import type { PlanContext } from './score';
 import { EMPTY, buildContext } from './score';
-import { seed } from './seed';
+import { breaksGap, seed } from './seed';
 import { buildWarnings } from './warnings';
 
 const TIE = 1e-12;
@@ -43,7 +44,8 @@ export function plan(input: PlanInput): PlanResult {
       urgentSeed: seeded.urgentSlots.has(sl.index) && seeded.assign[sl.index] === bi,
       heavyDay: (day?.weight ?? 0) >= HEAVY_DAY_WEIGHT,
       bestOfDay: isBestOfDay(ctx, bi, sl.dayIndex),
-      name: b.name,
+      phase: b.bag ? phaseAt(b.bag.freshness, ageOn(b.bag, sl.date, input.today)) : 'unknown',
+      repeats: breaksGap(ctx, assign, bi, sl.index, 1),
       date: sl.date,
       cupsLeft: b.doses,
     });

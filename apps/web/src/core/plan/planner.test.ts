@@ -18,9 +18,11 @@ import { ageDays } from '../freshness';
 import { bagState } from '../stock';
 import { plan } from '.';
 import { MAX_MOVES, improve } from './improve';
-import { reasonFor, reasonKind, reasonText, weekdayName } from './reasons';
+import { phaseAt, reasonFor, reasonKind, reasonText, weekdayName } from './reasons';
 import {
+  AVOIDABLE_REPEAT_PENALTY,
   EMPTY,
+  avoidableRepeats,
   buildContext,
   chooseMethod,
   lockedOnly,
@@ -291,9 +293,7 @@ describe('plan on rotation1', () => {
   it('seeds the urgent bag first and says so', () => {
     // 16 doses and 14 days left in its peak. Heavy Thursday's pinned cup uses one dose, so one
     // early cup makes up the difference.
-    expect(result.slots[0]?.reason).toBe(
-      'Lone Peak Washed is at its best now and has 16 cups left to use.',
-    );
+    expect(result.slots[0]?.reason).toBe('At its best now, with 16 cups left to use.');
     expect(result.slots[1]?.reason).not.toBe(result.slots[0]?.reason);
   });
 
@@ -449,6 +449,94 @@ describe('determinism', () => {
   });
 });
 
+describe('cups before a coffee repeats', () => {
+  const names = (input: PlanInput) => {
+    const byId = new Map(input.bags.map((s) => [s.bag.id, s.bag.name]));
+    return plan(input).slots.map((s) => byId.get(s.bagId));
+  };
+
+  it('does not repeat the favourite back to back when another rested coffee is there', () => {
+    // Found on the live app (23 Dec 2026): three bags gave the favourite five days of seven, three
+    // of them in a row, with "Cups before a coffee repeats" set to 1.
+    const input = synthetic([1, 2, 3].map((n) => state(makeBag(n), 16)));
+    const got = names(input);
+    expect(got).toHaveLength(7);
+    for (let i = 1; i < got.length; i += 1) expect(got[i]).not.toBe(got[i - 1]);
+  });
+
+  it('keeps a longer gap when there are enough coffees', () => {
+    const input = synthetic(
+      [1, 2, 3, 4].map((n) => state(makeBag(n), 16)),
+      { settings: { noRepeatGap: 2 } },
+    );
+    const got = names(input);
+    for (let i = 2; i < got.length; i += 1) {
+      expect(got[i]).not.toBe(got[i - 1]);
+      expect(got[i]).not.toBe(got[i - 2]);
+    }
+  });
+
+  it('repeats rather than pour a coffee that is still resting or long faded', () => {
+    const input = synthetic([
+      state(makeBag(1), 16),
+      state(
+        makeBag(2, {
+          roastDate: addDays(TODAY, 0),
+          freshness: { restDays: 20, peakEndDay: 28, fadeEndDay: 45, floor: 0.3 },
+        }),
+        16,
+      ),
+      state(makeBag(3, { roastDate: addDays(TODAY, -60) }), 1),
+    ]);
+    const ctx = buildContext(input);
+    expect(
+      avoidableRepeats(
+        ctx,
+        ctx.slots.map(() => 0),
+      ),
+    ).toBe(0);
+    expect(names(input).filter((n) => n === 'Bag 1').length).toBeGreaterThan(4);
+  });
+
+  it('still gives a heavy day its best bag, and keeps the days beside it different', () => {
+    const input = synthetic(
+      [1, 2, 3].map((n) => state(makeBag(n), 16)),
+      {
+        days: makeDays(7, (i) => (i === 3 ? { busyness: 5, important: true } : {})),
+      },
+    );
+    const got = names(input);
+    expect(got[3]).toBe('Bag 1');
+    expect(got[2]).not.toBe('Bag 1');
+    expect(got[4]).not.toBe('Bag 1');
+  });
+
+  it('lets two heavy days in a row share the best bag', () => {
+    const input = synthetic(
+      [1, 2, 3].map((n) => state(makeBag(n), 16)),
+      {
+        days: makeDays(7, (i) => (i === 3 || i === 4 ? { busyness: 5, important: true } : {})),
+      },
+    );
+    expect(names(input).slice(3, 5)).toEqual(['Bag 1', 'Bag 1']);
+  });
+
+  it('allows repeats when the setting is 0', () => {
+    const ctx = buildContext(
+      synthetic(
+        [1, 2].map((n) => state(makeBag(n), 16)),
+        { settings: { noRepeatGap: 0 } },
+      ),
+    );
+    expect(
+      avoidableRepeats(
+        ctx,
+        ctx.slots.map(() => 0),
+      ),
+    ).toBe(0);
+  });
+});
+
 describe('several cups a day', () => {
   it('fills every cup and keeps slots in date then cup order', () => {
     const bags = [1, 2, 3, 4].map((n) => state(makeBag(n), 8));
@@ -519,11 +607,14 @@ describe('score', () => {
     expect(staleDoses(ctx, assign, 99)).toBe(0);
   });
 
-  it('is value minus 0.5 per stale dose minus varietyWeight x variety', () => {
+  it('is value minus 0.5 per stale dose, varietyWeight x variety and 3 per avoidable repeat', () => {
     const ctx = buildContext(r6());
     const assign = seed(ctx).assign;
     const p = scoreParts(ctx, assign);
-    expect(p.total).toBeCloseTo(p.value - 0.5 * p.stale - 0.3 * p.variety, 12);
+    expect(p.total).toBeCloseTo(
+      p.value - 0.5 * p.stale - 0.3 * p.variety - AVOIDABLE_REPEAT_PENALTY * p.repeats,
+      12,
+    );
     expect(scoreAssignment(ctx, assign)).toBe(p.total);
   });
 
@@ -604,7 +695,8 @@ describe('reasons', () => {
       urgentSeed: false,
       heavyDay: false,
       bestOfDay: false,
-      name: 'X',
+      phase: 'best' as const,
+      repeats: false,
       date: TODAY,
       cupsLeft: 1,
     };
@@ -612,10 +704,48 @@ describe('reasons', () => {
     expect(reasonKind({ ...f, urgentSeed: true, heavyDay: true, bestOfDay: true })).toBe('urgent');
     expect(reasonKind({ ...f, heavyDay: true, bestOfDay: true })).toBe('heavy_day');
     expect(reasonKind({ ...f, heavyDay: true })).toBe('varied');
-    expect(reasonFor({ ...f, urgentSeed: true })).toBe(
-      'X is at its best now and has 1 cup left to use.',
+    expect(reasonFor({ ...f, urgentSeed: true })).toBe('At its best now, with 1 cup left to use.');
+    expect(reasonFor(f)).toBe(reasonText.varied('best'));
+    expect(reasonFor(f)).toBe('In its best days, and it keeps the week varied.');
+  });
+
+  it('never claims more than is true of the cup', () => {
+    const f = {
+      locked: false,
+      urgentSeed: false,
+      heavyDay: false,
+      bestOfDay: false,
+      phase: 'best' as const,
+      repeats: true,
+      date: TODAY,
+      cupsLeft: 4,
+    };
+    // Next to the same coffee: nothing about variety.
+    expect(reasonFor(f)).toBe('In its best days.');
+    // Not in its best days: says where it is instead.
+    expect(reasonFor({ ...f, repeats: false, phase: 'resting' })).toBe(
+      'Still resting, and it keeps the week varied.',
     );
-    expect(reasonFor(f)).toBe(reasonText.varied('X'));
+    expect(reasonFor({ ...f, urgentSeed: true, phase: 'fading' })).toBe(
+      'Fading, with 4 cups left to use up.',
+    );
+    expect(reasonFor({ ...f, heavyDay: true, bestOfDay: true, phase: 'unknown' })).toBe(
+      'Monday looks heavy, so it gets the best coffee you have that day.',
+    );
+  });
+
+  it('knows the phase of a bag on a day from its curve', () => {
+    const curve = { restDays: 7, peakEndDay: 28, fadeEndDay: 45, floor: 0.3 };
+    expect([0, 6, 7, 28, 29, 45, 46].map((age) => phaseAt(curve, age))).toEqual([
+      'resting',
+      'resting',
+      'best',
+      'best',
+      'fading',
+      'fading',
+      'past',
+    ]);
+    expect(phaseAt(curve, null)).toBe('unknown');
   });
 
   it('uses no numbers other than cups', () => {
