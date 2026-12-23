@@ -211,7 +211,7 @@ function BrewedPanel({ statusRef, bagName, rated, busy, onUndo, onRate }: Brewed
           onClick={() => onRate('down')}
         />
       </div>
-      <p role="status" className="text-subhead text-card-sub empty:hidden">
+      <p role="status" className="text-subhead text-card-sub empty:sr-only">
         {rated === 'up' ? 'You liked it.' : rated === 'down' ? 'Not one for you today.' : ''}
       </p>
     </div>

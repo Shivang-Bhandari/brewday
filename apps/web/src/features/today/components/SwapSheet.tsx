@@ -186,7 +186,7 @@ export function SwapSheet({
             onValueChange={(reason) => dispatch({ type: 'SET_REASON', reason })}
             disabled={saving}
           />
-          <p role="status" className="text-subhead text-text empty:hidden">
+          <p role="status" className="text-subhead text-text empty:sr-only">
             {effect ?? ''}
           </p>
           {failed ? (
