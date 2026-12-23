@@ -45,6 +45,23 @@ export const SWAP_REASONS: ReadonlyArray<{ value: SwapReason; label: string }> =
   { value: 'mood', label: 'Just felt like it' },
 ];
 
+/** What choosing a reason also does, said before the swap is saved. */
+export function swapEffect(
+  reason: SwapReason | undefined,
+  plannedName: string,
+): string | undefined {
+  if (reason === 'ran_out') return `${plannedName} will be marked as finished.`;
+  if (reason === 'no_time') return "Today's brew time will drop to your quickest method.";
+  return undefined;
+}
+
+/** Why a coffee cannot be swapped in today. */
+export function blockedText(why: 'frozen' | 'no_time', brewMinutes: number): string {
+  return why === 'frozen'
+    ? 'In the freezer'
+    : `Takes longer than the ${plural(brewMinutes, 'minute')} set for today`;
+}
+
 /** Where a warning's link goes: the Beans tab for stock problems, else the Schedule tab. */
 export type WarningLink = 'stock' | 'plan';
 

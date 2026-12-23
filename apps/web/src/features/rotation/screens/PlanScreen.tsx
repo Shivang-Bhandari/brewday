@@ -1,6 +1,7 @@
 /*
- * Schedule (/plan): the rotation on top (where each bag stands, reorder), the week
- * planner below (how each day looks, what is planned, locks).
+ * Schedule (/plan): the week on top (what is planned, how each day looks, locks), then the
+ * rotation (where each bag stands, reorder). /plan#today opens today's controls and
+ * /plan#rank starts reordering, for the links from Today and from adding a coffee.
  * Every hook's value goes through <Loaded>, so nothing shows an empty state while data loads.
  */
 import { Banner } from '@brewday/ui/components/banner';
@@ -10,7 +11,7 @@ import { Loaded } from '@brewday/ui/components/loaded';
 import { PageHeader } from '@brewday/ui/components/page-header';
 import { Loading, Skeleton } from '@brewday/ui/components/skeleton';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { todayLocal } from '../../../contracts';
 import type { ISODate, Settings } from '../../../contracts';
@@ -38,6 +39,7 @@ export function PlanScreen() {
   const today = todayLocal(now());
   const settings = hooks.useSettings();
   const save = useSaveState();
+  const { hash } = useLocation();
 
   return (
     <>
@@ -48,12 +50,12 @@ export function PlanScreen() {
             {SAVE_FAILED_TEXT}
           </Banner>
         ) : null}
-        <RotationSection today={today} onSaveRanks={commands.setRanks} />
         <Loaded value={settings} fallback={<SectionLoading label="Loading your week" />}>
           {(s) => (
             <WeekSection
               today={today}
               settings={s}
+              openDate={hash === '#today' ? today : undefined}
               onDayChange={(date, patch) => void save.run(() => commands.setDayPlan(date, patch))}
               onLockChange={(date, slot, locked) =>
                 void save.run(() => commands.setLock(date, slot, locked))
@@ -61,6 +63,11 @@ export function PlanScreen() {
             />
           )}
         </Loaded>
+        <RotationSection
+          today={today}
+          startReorder={hash === '#rank'}
+          onSaveRanks={commands.setRanks}
+        />
       </div>
     </>
   );
@@ -78,9 +85,11 @@ function SectionLoading({ label }: { label: string }) {
 
 function RotationSection({
   today,
+  startReorder,
   onSaveRanks,
 }: {
   today: ISODate;
+  startReorder: boolean;
   onSaveRanks: (orderedIds: string[]) => Promise<void>;
 }) {
   const { hooks } = useRotationDeps();
@@ -100,7 +109,13 @@ function RotationSection({
             }
           />
         ) : (
-          <RotationList states={s} warnings={w} today={today} onSaveRanks={onSaveRanks} />
+          <RotationList
+            states={s}
+            warnings={w}
+            today={today}
+            startReorder={startReorder}
+            onSaveRanks={onSaveRanks}
+          />
         )
       }
     </Loaded>
@@ -110,11 +125,12 @@ function RotationSection({
 interface WeekSectionProps {
   today: ISODate;
   settings: Settings;
+  openDate: ISODate | undefined;
   onDayChange: (date: ISODate, patch: DayPatch) => void;
   onLockChange: (date: ISODate, slot: number, locked: boolean) => void;
 }
 
-function WeekSection({ today, settings, onDayChange, onLockChange }: WeekSectionProps) {
+function WeekSection({ today, settings, openDate, onDayChange, onLockChange }: WeekSectionProps) {
   const { hooks } = useRotationDeps();
   const days = hooks.useDayPlans(today, settings.planDays);
   const assignments = hooks.useAssignments(today, settings.planDays);
@@ -135,6 +151,7 @@ function WeekSection({ today, settings, onDayChange, onLockChange }: WeekSection
           methods={new Map(v.methods.map((m) => [m.id, m]))}
           warnings={v.warnings}
           cupsPerDay={settings.cupsPerDay}
+          openDate={openDate}
           onDayChange={onDayChange}
           onLockChange={onLockChange}
         />

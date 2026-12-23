@@ -69,7 +69,7 @@ export function makeHarness(now: Date = TEST_NOW): Harness {
 }
 
 /** Renders the feature's routes at /plan, plus a stand-in bag page at /stock/:bagId. */
-export function renderPlan(deps: RotationDeps) {
+export function renderPlan(deps: RotationDeps, path = '/plan') {
   const router = createMemoryRouter(
     [
       // The feature's route, with the screen rendered directly instead of loaded lazily,
@@ -78,7 +78,7 @@ export function renderPlan(deps: RotationDeps) {
       { path: 'stock/:bagId', element: <p>Bag page</p> },
       { path: 'stock', element: <p>Beans page</p> },
     ],
-    { initialEntries: ['/plan'] },
+    { initialEntries: [path] },
   );
   const view = render(
     <RotationDepsContext.Provider value={deps}>

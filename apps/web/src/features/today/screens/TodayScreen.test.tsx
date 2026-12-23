@@ -134,7 +134,6 @@ describe('Brewed it and Undo', () => {
 
     // Step 1: brew.
     fireEvent.click(within(region).getByRole('button', { name: 'Brewed it' }));
-    expect(await screen.findByText('Brewed.')).toBeTruthy();
     await waitFor(() =>
       expect(within(card('Kenya AA')).getByText('15 g left, 1 dose')).toBeTruthy(),
     );
@@ -151,9 +150,9 @@ describe('Brewed it and Undo', () => {
       date: TOMORROW,
     });
 
-    // Step 2: undo from the toast.
+    // Step 2: undo from the card, where it stays for the rest of the day.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Undo brewing Kenya AA' }));
     });
     await waitFor(() =>
       expect(within(card('Kenya AA')).getByText('30 g left, 2 doses')).toBeTruthy(),
@@ -176,7 +175,7 @@ describe('Brewed it and Undo', () => {
       expect(within(card('Kenya AA')).getByText('235 g left, 15 doses')).toBeTruthy(),
     );
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Undo brewing Kenya AA' }));
     });
     await waitFor(() =>
       expect(within(card('Kenya AA')).getByText('250 g left, 16 doses')).toBeTruthy(),
@@ -218,19 +217,47 @@ describe('Brewed it and Undo', () => {
   });
 });
 
+describe('how today is set', () => {
+  it('says how heavy today is and links to the control, until every cup is brewed', async () => {
+    await addRested('Kenya AA');
+    await h.cmd.setDayPlan(TODAY, { busyness: 5, important: true });
+    await h.planner.replan('manual');
+    renderToday(h.deps);
+    await findCard('Kenya AA');
+    expect(screen.getByText('Today:', { exact: false }).closest('p')?.textContent).toBe(
+      'Today: Very heavy day, important, 10 minutes to brew',
+    );
+    expect(screen.getByRole('link', { name: 'Change today' }).getAttribute('href')).toBe(
+      '/plan#today',
+    );
+    fireEvent.click(within(card('Kenya AA')).getByRole('button', { name: 'Brewed it' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Change today' })).toBeNull());
+  });
+});
+
 describe('rating', () => {
-  it('records a thumbs up once and does not ask again', async () => {
+  it('records a thumbs up, and lets a mis-tap be changed', async () => {
     const bag = await addRested('Kenya AA');
     await h.planner.replan('manual');
     renderToday(h.deps);
     fireEvent.click(within(await findCard('Kenya AA')).getByRole('button', { name: 'Brewed it' }));
     const group = await screen.findByRole('group', { name: 'How was it? Optional' });
-    fireEvent.click(within(group).getByRole('button', { name: 'I liked it' }));
-    const note = await screen.findByText('You liked it.');
-    await waitFor(() => expect(document.activeElement).toBe(note));
-    expect(screen.queryByRole('group', { name: 'How was it? Optional' })).toBeNull();
-    const rated = await logOf('rated');
-    expect(rated).toEqual([expect.objectContaining({ bagId: bag.id, date: TODAY, thumbs: 'up' })]);
+    const up = within(group).getByRole('button', { name: 'I liked it' });
+    const down = within(group).getByRole('button', { name: 'Not for me' });
+    expect(up.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(up);
+    expect((await screen.findByText('You liked it.')).getAttribute('role')).toBe('status');
+    expect(up.getAttribute('aria-pressed')).toBe('true');
+    // The same thumb again records nothing new.
+    fireEvent.click(up);
+    expect(await logOf('rated')).toEqual([
+      expect.objectContaining({ bagId: bag.id, date: TODAY, thumbs: 'up' }),
+    ]);
+    fireEvent.click(down);
+    expect(await screen.findByText('Not one for you today.')).toBeTruthy();
+    expect(down.getAttribute('aria-pressed')).toBe('true');
+    expect(up.getAttribute('aria-pressed')).toBe('false');
+    expect((await logOf('rated')).map((e) => e.thumbs).sort()).toEqual(['down', 'up']);
   });
 
   it('records a thumbs down', async () => {
@@ -295,15 +322,18 @@ describe('swap sheet', () => {
     },
   );
 
-  it('Skip swaps without a reason', async () => {
+  it('swaps without a reason, and says so', async () => {
     const { current, others } = await threeBags();
     const chosen = others[1] as Bag;
     renderToday(h.deps);
     const dialog = await openSheet(current.name);
     fireEvent.click(within(dialog).getByRole('button', { name: new RegExp(`^${chosen.name}`) }));
     await act(async () => {
-      fireEvent.click(await within(dialog).findByRole('button', { name: 'Skip' }));
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: `Swap to ${chosen.name}` }),
+      );
     });
+    expect(await screen.findByText(`Swapped to ${chosen.name}.`)).toBeTruthy();
     await findCard(chosen.name);
     const [entry] = await logOf('swapped');
     expect(entry?.chosenBagId).toBe(chosen.id);
@@ -318,6 +348,8 @@ describe('swap sheet', () => {
       within(dialog).getByRole('button', { name: new RegExp(`^${others[0]?.name}`) }),
     );
     fireEvent.click(await within(dialog).findByRole('radio', { name: 'Ran out' }));
+    // Says what else it does before it is saved.
+    expect(within(dialog).getByText(`${current.name} will be marked as finished.`)).toBeTruthy();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /^Swap to / }));
     });
@@ -333,6 +365,9 @@ describe('swap sheet', () => {
       within(dialog).getByRole('button', { name: new RegExp(`^${others[0]?.name}`) }),
     );
     fireEvent.click(await within(dialog).findByRole('radio', { name: 'No time' }));
+    expect(
+      within(dialog).getByText("Today's brew time will drop to your quickest method."),
+    ).toBeTruthy();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /^Swap to / }));
     });
@@ -344,7 +379,7 @@ describe('swap sheet', () => {
     expect(within(card(others[0]?.name ?? '')).getByText(/^AeroPress, 15 g$/)).toBeTruthy();
   });
 
-  it('lists only other in-rotation bags that fit today, in rank order, with freshness and doses', async () => {
+  it('lists ready bags in rank order, then resting ones, then the ones that cannot be used and why', async () => {
     const methods = await h.db.methods.toArray();
     const pourOver = methods.find((m) => m.name === 'Pour-over');
     if (!pourOver) throw new Error('seeded Pour-over missing');
@@ -365,6 +400,22 @@ describe('swap sheet', () => {
     expect(rows.map((r) => r.textContent)).toEqual([
       `${b.name}In its best days, 15 days left. 6 doses left`,
       `${c.name}In its best days, 15 days left. 16 doses left`,
+    ]);
+    const resting = within(dialog).getByRole('list', { name: 'Still resting' });
+    expect(
+      within(resting)
+        .getAllByRole('button')
+        .map((x) => x.textContent),
+    ).toEqual(['Too FreshResting, at its best in 4 days. 16 doses left']);
+    const blocked = within(dialog).getByRole('list', { name: 'Not today' });
+    expect(within(blocked).queryAllByRole('button')).toEqual([]);
+    expect(
+      within(blocked)
+        .getAllByRole('listitem')
+        .map((x) => x.textContent),
+    ).toEqual([
+      'In The FreezerIn the freezer',
+      'Slow OnlyTakes longer than the 10 minutes set for today',
     ]);
 
     // Escape closes the sheet and changes nothing.
@@ -397,12 +448,12 @@ describe('swap sheet', () => {
     await waitFor(() => expect(document.activeElement).toBe(firstRow));
   });
 
-  it('says so when no other coffee fits', async () => {
+  it('says so when there is no other coffee', async () => {
     await addRested('Kenya AA');
     await h.planner.replan('manual');
     renderToday(h.deps);
     const dialog = await openSheet('Kenya AA');
-    expect(within(dialog).getByText("No other coffee fits today's brew time.")).toBeTruthy();
+    expect(within(dialog).getByText('There is no other coffee to swap to.')).toBeTruthy();
   });
 
   it('keeps the sheet open with a calm message when the swap does not save', async () => {
@@ -416,7 +467,7 @@ describe('swap sheet', () => {
       within(dialog).getByRole('button', { name: new RegExp(`^${others[0]?.name}`) }),
     );
     await act(async () => {
-      fireEvent.click(await within(dialog).findByRole('button', { name: 'Skip' }));
+      fireEvent.click(await within(dialog).findByRole('button', { name: /^Swap to / }));
     });
     expect((await within(dialog).findByRole('alert')).textContent).toBe(
       "That didn't save. Try again.",
@@ -487,7 +538,7 @@ describe('empty and broken states', () => {
     expect(within(card('Kenya AA')).getByText('Brewed')).toBeTruthy();
     // Undo brings the bag back.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Undo brewing Kenya AA' }));
     });
     // Undo writes, then the debounced replan runs; give both time under a full parallel run.
     await waitFor(() => expect(screen.queryByText('All your coffees are finished.')).toBeNull(), {

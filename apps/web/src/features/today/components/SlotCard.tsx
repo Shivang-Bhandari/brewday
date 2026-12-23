@@ -1,6 +1,6 @@
 /*
  * One cup of today (wave 2 brief 2.2): the pick on a BrewCard with Brewed it and Swap,
- * then "Brewed" with an optional thumbs up or down. A cup with no pick says why, in
+ * then "Brewed" with Undo and an optional thumbs up or down. A cup with no pick says why, in
  * plain words, with a link to the tab that can fix it.
  */
 import { BrewCard } from '@brewday/ui/components/brew-card';
@@ -9,12 +9,12 @@ import { Card } from '@brewday/ui/components/card';
 import { FreshnessBar, freshnessText } from '@brewday/ui/components/freshness-bar';
 import { IconButton } from '@brewday/ui/components/icon-button';
 import { useToast } from '@brewday/ui/components/toast';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 
-import type { BagState, Id, ISODate, SwapReason } from '../../../contracts';
+import type { Id, ISODate, SwapReason } from '../../../contracts';
 import { useTodayDeps } from '../hooks/deps';
-import type { SlotView } from '../hooks/useTodayView';
+import type { SlotView, SwapOptions } from '../hooks/useTodayView';
 import { SwapSheet } from './SwapSheet';
 import { ThumbDownIcon, ThumbUpIcon } from './ThumbIcons';
 import { methodAndDose, stockLine } from './words';
@@ -23,24 +23,23 @@ export interface SlotCardProps {
   view: SlotView;
   today: ISODate;
   cupsPerDay: number;
-  candidates: BagState[];
+  brewMinutes: number;
+  options: SwapOptions;
 }
 
 const SAVE_FAILED = "That didn't save. Try again.";
 
-export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps) {
+export function SlotCard({ view, today, cupsPerDay, brewMinutes, options }: SlotCardProps) {
   const { commands } = useTodayDeps();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const brewButton = useRef<HTMLButtonElement>(null);
   const brewedStatus = useRef<HTMLParagraphElement>(null);
-  const ratedStatus = useRef<HTMLParagraphElement>(null);
 
   const brewed = view.brewEntryId !== undefined;
-  // Focus moves to the new content: "Brewed" after brewing, the button again after Undo,
-  // the rating's note after a thumb. Never on first render, so opening the screen
-  // leaves focus where the shell put it.
+  // Focus moves to the new content: "Brewed" after brewing, the button again after Undo.
+  // Never on first render, so opening the screen leaves focus where the shell put it.
   const wasBrewed = useRef(brewed);
   useEffect(() => {
     if (wasBrewed.current === brewed) return;
@@ -48,12 +47,6 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
     if (brewed) brewedStatus.current?.focus();
     else brewButton.current?.focus();
   }, [brewed]);
-  const wasRated = useRef(view.rated);
-  useEffect(() => {
-    if (wasRated.current === view.rated) return;
-    wasRated.current = view.rated;
-    if (view.rated) ratedStatus.current?.focus();
-  }, [view.rated]);
 
   const cupLabel = cupsPerDay > 1 ? `Cup ${view.slot + 1}` : undefined;
 
@@ -72,25 +65,22 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
     frozen: bag.storage === 'frozen',
   };
 
+  // Undo stays on the card for as long as the brew is today's, not just for a few seconds.
   const undo = async (entryId: Id) => {
+    setBusy(true);
     try {
       await commands.undoBrewed(entryId);
     } catch {
       toast.show({ message: SAVE_FAILED });
+    } finally {
+      setBusy(false);
     }
   };
 
   const brew = async () => {
     setBusy(true);
     try {
-      const entry = await commands.logBrewed(today, view.slot, bag.id);
-      toast.show({
-        message: 'Brewed.',
-        actionLabel: 'Undo',
-        actionAltText: `Undo brewing ${bag.name}`,
-        duration: 8000,
-        onAction: () => void undo(entry.id),
-      });
+      await commands.logBrewed(today, view.slot, bag.id);
     } catch {
       toast.show({ message: SAVE_FAILED });
     } finally {
@@ -99,6 +89,7 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
   };
 
   const rate = async (thumbs: 'up' | 'down') => {
+    if (thumbs === view.rated) return;
     try {
       await commands.rate(bag.id, today, thumbs);
     } catch {
@@ -106,8 +97,9 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
     }
   };
 
-  const swap = async (bagId: Id, reason: SwapReason | undefined) => {
+  const swap = async (bagId: Id, bagName: string, reason: SwapReason | undefined) => {
     await commands.swap(today, view.slot, bagId, reason);
+    toast.show({ message: `Swapped to ${bagName}.` });
   };
 
   return (
@@ -123,12 +115,13 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
             </Button>
             <SwapSheet
               currentName={bag.name}
-              candidates={candidates}
+              options={options}
+              brewMinutes={brewMinutes}
               open={swapOpen}
               onOpenChange={setSwapOpen}
               onConfirm={swap}
               trigger={
-                <Button variant="onCard" disabled={busy}>
+                <Button variant="secondary" disabled={busy}>
                   Swap
                 </Button>
               }
@@ -152,43 +145,76 @@ export function SlotCard({ view, today, cupsPerDay, candidates }: SlotCardProps)
         ) : (
           <p className="text-footnote text-card-sub">This bag is finished.</p>
         )}
-        {brewed ? (
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <p
-              ref={brewedStatus}
-              tabIndex={-1}
-              className="text-headline font-semibold text-card-text outline-none"
-            >
-              Brewed
-            </p>
-            {view.rated ? (
-              <p
-                ref={ratedStatus}
-                tabIndex={-1}
-                className="text-subhead text-card-sub outline-none"
-              >
-                {view.rated === 'up' ? 'You liked it.' : 'Not one for you today.'}
-              </p>
-            ) : (
-              <div role="group" aria-label="How was it? Optional" className="flex gap-2">
-                <IconButton
-                  variant="onCard"
-                  label="I liked it"
-                  icon={<ThumbUpIcon />}
-                  onClick={() => void rate('up')}
-                />
-                <IconButton
-                  variant="onCard"
-                  label="Not for me"
-                  icon={<ThumbDownIcon />}
-                  onClick={() => void rate('down')}
-                />
-              </div>
-            )}
-          </div>
+        {view.brewEntryId !== undefined ? (
+          <BrewedPanel
+            statusRef={brewedStatus}
+            bagName={bag.name}
+            rated={view.rated}
+            busy={busy}
+            onUndo={() => void undo(view.brewEntryId as Id)}
+            onRate={(thumbs) => void rate(thumbs)}
+          />
         ) : null}
       </div>
     </BrewCard>
+  );
+}
+
+interface BrewedPanelProps {
+  statusRef: RefObject<HTMLParagraphElement | null>;
+  bagName: string;
+  rated: 'up' | 'down' | undefined;
+  busy: boolean;
+  onUndo: () => void;
+  onRate: (thumbs: 'up' | 'down') => void;
+}
+
+/** After brewing: "Brewed" with Undo, and an optional rating that can be changed. */
+function BrewedPanel({ statusRef, bagName, rated, busy, onUndo, onRate }: BrewedPanelProps) {
+  const labelId = useId();
+  const picked = 'bg-text! text-surface!';
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          className="text-headline font-semibold text-card-text outline-none"
+        >
+          Brewed
+        </p>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          aria-label={`Undo brewing ${bagName}`}
+          onClick={onUndo}
+        >
+          Undo
+        </Button>
+      </div>
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-2">
+        <p id={labelId} className="mr-1 text-subhead text-card-text">
+          How was it? <span className="text-card-sub">Optional</span>
+        </p>
+        <IconButton
+          label="I liked it"
+          aria-pressed={rated === 'up'}
+          icon={<ThumbUpIcon />}
+          className={rated === 'up' ? picked : undefined}
+          onClick={() => onRate('up')}
+        />
+        <IconButton
+          label="Not for me"
+          aria-pressed={rated === 'down'}
+          icon={<ThumbDownIcon />}
+          className={rated === 'down' ? picked : undefined}
+          onClick={() => onRate('down')}
+        />
+      </div>
+      <p role="status" className="text-subhead text-card-sub empty:hidden">
+        {rated === 'up' ? 'You liked it.' : rated === 'down' ? 'Not one for you today.' : ''}
+      </p>
+    </div>
   );
 }
 

@@ -23,6 +23,8 @@ export interface RotationListProps {
   states: readonly BagState[];
   warnings: readonly PlanWarning[];
   today: ISODate;
+  /** Open in reorder mode, as when the person comes to rank a coffee they just added. */
+  startReorder?: boolean;
   /** Saves the new order. Rejects when the save fails. */
   onSaveRanks: (orderedIds: Id[]) => Promise<void>;
 }
@@ -49,12 +51,27 @@ function focusIfNext<T extends string>(
   }
 }
 
-export function RotationList({ states, warnings, today, onSaveRanks }: RotationListProps) {
+export function RotationList({
+  states,
+  warnings,
+  today,
+  startReorder: reorderFirst = false,
+  onSaveRanks,
+}: RotationListProps) {
   const headingId = useId();
-  const [mode, setMode] = useState<Mode>({ kind: 'view' });
+  const [mode, setMode] = useState<Mode>(() =>
+    reorderFirst && states.length > 1
+      ? {
+          kind: 'reorder',
+          order: [...states].sort((a, b) => a.bag.rank - b.bag.rank).map((s) => s.bag.id),
+          saving: false,
+          failed: false,
+        }
+      : { kind: 'view' },
+  );
   // Where focus goes once the next view mounts. Focus is moved in ref callbacks, which run
   // while React commits, so it lands on the new content before anything else can run.
-  const focusNext = useRef<'intro' | 'button' | null>(null);
+  const focusNext = useRef<'intro' | 'button' | null>(mode.kind === 'reorder' ? 'intro' : null);
   const reorderButton = useCallback((el: HTMLButtonElement | null) => {
     focusIfNext(focusNext, 'button', el);
   }, []);

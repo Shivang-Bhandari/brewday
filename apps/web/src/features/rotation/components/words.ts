@@ -4,7 +4,7 @@
  * come from Assignment.reason.
  */
 import { addDays, diffDays } from '../../../contracts';
-import type { BagState, ISODate } from '../../../contracts';
+import type { BagState, DayPlan, ISODate } from '../../../contracts';
 
 const WEEKDAYS = [
   'Sunday',
@@ -92,6 +92,19 @@ export function bagStatus(state: Pick<BagState, 'bag' | 'ageDays'>, today: ISODa
   return 'Past its best';
 }
 
+const LOAD = {
+  1: 'Light day',
+  2: 'Fairly light day',
+  3: 'Normal day',
+  4: 'Heavy day',
+  5: 'Very heavy day',
+} as const;
+
+/** How a day is set, in one line: "Heavy day, important, 10 min to brew". */
+export function daySummary(day: Pick<DayPlan, 'busyness' | 'important' | 'brewMinutes'>): string {
+  return `${LOAD[day.busyness]}${day.important ? ', important' : ''}, ${day.brewMinutes} min to brew`;
+}
+
 /** "8 doses left". */
 export function dosesLeftText(doses: number): string {
   return doses <= 0 ? 'No doses left' : `${count(doses, 'dose', 'doses')} left`;
@@ -113,6 +126,6 @@ export const RUNS_OUT_TEXT = 'No coffee left to plan for this day.';
 /** A slot with no assignment and no warning yet (the planner has not run). */
 export const NOT_PLANNED_TEXT = 'Not planned yet.';
 
-export const SKIP_TEXT = 'Defaults are fine if you skip this.';
+export const SKIP_TEXT = 'Change a day that looks heavy. The defaults are fine otherwise.';
 
 export const SAVE_FAILED_TEXT = "That change didn't save. Please try again.";

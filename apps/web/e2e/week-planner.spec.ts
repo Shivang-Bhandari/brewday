@@ -38,6 +38,8 @@ test('week planner: Thursday set to 5 and important gets the top-ranked fitting 
     .getAttribute('aria-label');
   await expectNoAxeViolations(page);
 
+  await thursday.getByRole('button', { name: 'Change Thursday' }).click();
+  await expectNoAxeViolations(page);
   await thursday.getByRole('radio', { name: '5, very heavy' }).click();
   await thursday.getByRole('switch', { name: 'Important day' }).click();
   await expect(thursday.getByRole('switch', { name: 'Important day' })).toBeChecked();

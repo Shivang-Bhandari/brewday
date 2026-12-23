@@ -1,5 +1,7 @@
 /*
  * The swap sheet (wave 2 brief 2.3): choose another bag for a cup, then optionally say why.
+ * Every other bag is listed: ready ones, resting ones, and the ones that cannot be used today
+ * with the reason.
  * Closing it (Escape, Close, backdrop or a swipe down) changes nothing.
  */
 import { Button } from '@brewday/ui/components/button';
@@ -10,20 +12,23 @@ import { Sheet } from '@brewday/ui/components/sheet';
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 
 import type { BagState, Id, SwapReason } from '../../../contracts';
-import { initialSwapState, swapReducer } from './swapReducer';
-import { plural, SWAP_REASONS } from './words';
+import type { SwapOptions } from '../hooks/useTodayView';
+import { initialSwapState, swapReducer, type SwapAction } from './swapReducer';
+import { blockedText, plural, SWAP_REASONS, swapEffect } from './words';
 
 export interface SwapSheetProps {
   /** Name of the bag the cup has now. */
   currentName: string;
-  /** Bags to offer, best first. */
-  candidates: BagState[];
+  /** Bags to offer, and the ones that cannot be used today. */
+  options: SwapOptions;
+  /** The minutes set for today, to say why a coffee does not fit. */
+  brewMinutes: number;
   /** The button that opens the sheet. Focus returns to it when the sheet closes. */
   trigger: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Saves the swap. The sheet closes when it resolves and stays open if it throws. */
-  onConfirm: (bagId: Id, reason: SwapReason | undefined) => Promise<void>;
+  onConfirm: (bagId: Id, bagName: string, reason: SwapReason | undefined) => Promise<void>;
 }
 
 function rowSubtitle(s: BagState): string {
@@ -38,9 +43,35 @@ function rowSubtitle(s: BagState): string {
   return `${fresh}. ${plural(s.dosesLeft, 'dose')} left`;
 }
 
+/** One group of coffees that can be picked; nothing when it is empty. */
+function SwapGroup({
+  label,
+  states,
+  dispatch,
+}: {
+  label: string;
+  states: readonly BagState[];
+  dispatch: (action: SwapAction) => void;
+}) {
+  if (states.length === 0) return null;
+  return (
+    <ListGroup label={label}>
+      {states.map((s) => (
+        <ListRow
+          key={s.bag.id}
+          title={s.bag.name}
+          subtitle={rowSubtitle(s)}
+          onPress={() => dispatch({ type: 'CHOOSE', bagId: s.bag.id })}
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
 export function SwapSheet({
   currentName,
-  candidates,
+  options,
+  brewMinutes,
   trigger,
   open,
   onOpenChange,
@@ -72,15 +103,17 @@ export function SwapSheet({
     onOpenChange(next);
   };
 
+  const candidates = [...options.ready, ...options.resting];
   const chosen =
     state.step === 'reason' ? candidates.find((c) => c.bag.id === state.bagId) : undefined;
+  const effect = state.step === 'reason' ? swapEffect(state.reason, currentName) : undefined;
 
   const confirm = async (reason: SwapReason | undefined) => {
-    if (state.step !== 'reason') return;
+    if (state.step !== 'reason' || !chosen) return;
     setSaving(true);
     setFailed(false);
     try {
-      await onConfirm(state.bagId, reason);
+      await onConfirm(state.bagId, chosen.bag.name, reason);
       close(false);
     } catch {
       setFailed(true);
@@ -115,21 +148,27 @@ export function SwapSheet({
       }
     >
       {state.step === 'choose' ? (
-        <div ref={list}>
+        <div ref={list} className="flex flex-col gap-4 pb-2">
           {candidates.length === 0 ? (
-            <p className="py-4 text-body text-text">No other coffee fits today&apos;s brew time.</p>
-          ) : (
-            <ListGroup label="Other coffees">
-              {candidates.map((c) => (
+            <p className="pt-2 text-body text-text">
+              {options.blocked.length === 0
+                ? 'There is no other coffee to swap to.'
+                : 'No other coffee can be brewed today.'}
+            </p>
+          ) : null}
+          <SwapGroup label="Other coffees" states={options.ready} dispatch={dispatch} />
+          <SwapGroup label="Still resting" states={options.resting} dispatch={dispatch} />
+          {options.blocked.length > 0 ? (
+            <ListGroup label="Not today">
+              {options.blocked.map(({ state: s, why }) => (
                 <ListRow
-                  key={c.bag.id}
-                  title={c.bag.name}
-                  subtitle={rowSubtitle(c)}
-                  onPress={() => dispatch({ type: 'CHOOSE', bagId: c.bag.id })}
+                  key={s.bag.id}
+                  title={s.bag.name}
+                  subtitle={blockedText(why, brewMinutes)}
                 />
               ))}
             </ListGroup>
-          )}
+          ) : null}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -147,16 +186,9 @@ export function SwapSheet({
             onValueChange={(reason) => dispatch({ type: 'SET_REASON', reason })}
             disabled={saving}
           />
-          <div>
-            <Button
-              variant="secondary"
-              className="min-h-11 rounded-sm px-3.5 text-subhead"
-              disabled={saving}
-              onClick={() => void confirm(undefined)}
-            >
-              Skip
-            </Button>
-          </div>
+          <p role="status" className="text-subhead text-text empty:hidden">
+            {effect ?? ''}
+          </p>
           {failed ? (
             <p role="alert" className="text-subhead text-text">
               That didn&apos;t save. Try again.
