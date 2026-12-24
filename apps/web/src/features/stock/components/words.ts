@@ -51,9 +51,9 @@ export function plural(n: number, one: string, many: string = `${one}s`): string
 
 /** What deleting a coffee takes with it, said before it happens. */
 export function deleteText(brews: number): string {
-  const logged = brews === 0 ? '' : ` and the ${plural(brews, 'brew')} you logged from it`;
-  const keep = brews === 0 ? '' : ' To keep them, finish the bag instead.';
-  return `This removes the coffee${logged}, from your history and your passport. It cannot be undone.${keep}`;
+  if (brews === 0) return 'This removes the coffee and its history. It cannot be undone.';
+  const them = brews === 1 ? 'it' : 'them';
+  return `This removes the coffee and the ${plural(brews, 'brew')} you logged from it, from your history and your passport. It cannot be undone. To keep ${them}, finish the bag instead.`;
 }
 
 export function dosesLeftText(doses: number): string {
