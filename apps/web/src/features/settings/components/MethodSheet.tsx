@@ -1,13 +1,13 @@
 /*
- * Add or edit a brew method: its name and its hands-on minutes. Saves with upsertMethod.
+ * Add or edit a brew method: its name and its hands-on time. Saves with upsertMethod.
  * The sheet keeps only what is being typed; it starts from the method each time it opens.
  */
 import { useRef, useState } from 'react';
 
 import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
-import { NumberField } from '@brewday/ui/components/number-field';
 import { Sheet } from '@brewday/ui/components/sheet';
+import { TimeField } from '@brewday/ui/components/time-field';
 
 import type { BrewMethod } from '../../../contracts';
 import { TextField } from './TextField';
@@ -82,14 +82,12 @@ export function MethodSheet({ method, open, onOpenChange, onSave }: MethodSheetP
           onValueChange={setName}
           error={nameError}
         />
-        <NumberField
-          label="Hands-on minutes"
-          value={minutes}
-          onValueChange={setMinutes}
+        <TimeField
+          label="Hands-on time"
+          minutes={minutes}
+          onMinutesChange={setMinutes}
           min={1}
           max={60}
-          unit="min"
-          unitLabel="minutes"
         />
       </div>
     </Sheet>

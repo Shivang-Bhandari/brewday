@@ -8,6 +8,7 @@ import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
 import { Card } from '@brewday/ui/components/card';
 import { ChipGroup } from '@brewday/ui/components/chip-group';
+import { Duration } from '@brewday/ui/components/duration';
 import { ChevronRightIcon, PlusIcon } from '@brewday/ui/components/icons';
 import { ListGroup, ListRow } from '@brewday/ui/components/list-row';
 import { Loaded } from '@brewday/ui/components/loaded';
@@ -15,6 +16,8 @@ import { NumberField } from '@brewday/ui/components/number-field';
 import { PageHeader } from '@brewday/ui/components/page-header';
 import { Segmented } from '@brewday/ui/components/segmented';
 import { Loading } from '@brewday/ui/components/skeleton';
+import { TimeField } from '@brewday/ui/components/time-field';
+import { shortTime, spokenTime } from '@brewday/ui/lib/duration';
 
 import { todayLocal, type BrewMethod, type Settings } from '../../../contracts';
 import { exportFileName } from '../components/download';
@@ -131,15 +134,17 @@ function PlanSettings({
               label="Usual method"
               options={byName(methods).map((m) => ({
                 value: m.id,
-                label: `${m.name}, ${m.minutes} min`,
+                label: `${m.name}, ${shortTime(m.minutes)}`,
+                spokenLabel: `${m.name}, ${spokenTime(m.minutes)}`,
               }))}
               value={settings.defaultMethodId}
               onValueChange={(id) => {
                 const minutes = methods.find((m) => m.id === id)?.minutes ?? 0;
                 // A usual method that does not fit the usual time would never be picked.
+                // Otherwise leave the time out, so a quick second tap cannot write an old one back.
                 save({
                   defaultMethodId: id,
-                  defaultBrewMinutes: Math.max(settings.defaultBrewMinutes, minutes),
+                  ...(minutes > settings.defaultBrewMinutes ? { defaultBrewMinutes: minutes } : {}),
                 });
               }}
             />
@@ -149,15 +154,13 @@ function PlanSettings({
             </p>
           </div>
         ) : null}
-        <NumberField
+        <TimeField
           label="Usual brew time"
           description="Used for days you have not planned yourself."
-          value={settings.defaultBrewMinutes}
+          minutes={settings.defaultBrewMinutes}
           min={1}
           max={60}
-          unit="min"
-          unitLabel="minutes"
-          onValueChange={(defaultBrewMinutes) => save({ defaultBrewMinutes })}
+          onMinutesChange={(defaultBrewMinutes) => save({ defaultBrewMinutes })}
         />
         <NumberField
           label="Usual dose"
@@ -195,7 +198,7 @@ function Methods({ methods }: { methods: BrewMethod[] }) {
               title={m.name}
               trailing={
                 <span className="flex items-center gap-1">
-                  {m.minutes} min
+                  <Duration minutes={m.minutes} />
                   <ChevronRightIcon size={18} />
                 </span>
               }

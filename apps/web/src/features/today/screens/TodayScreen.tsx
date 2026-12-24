@@ -9,10 +9,11 @@ import { Loaded } from '@brewday/ui/components/loaded';
 import { PageHeader } from '@brewday/ui/components/page-header';
 import { busynessOptions } from '@brewday/ui/components/segmented';
 import { Loading } from '@brewday/ui/components/skeleton';
+import { spokenTime } from '@brewday/ui/lib/duration';
 import { Link } from 'react-router';
 
 import { SlotCard } from '../components/SlotCard';
-import { longDate, plural, warningTexts } from '../components/words';
+import { longDate, warningTexts } from '../components/words';
 import { useTodayDeps } from '../hooks/deps';
 import { useToday, useTodayView, type TodayView } from '../hooks/useTodayView';
 
@@ -115,7 +116,7 @@ function DayLine({ day }: { day: TodayView['day'] }) {
     <div className="flex items-center justify-between gap-3 px-1">
       <p className="text-subhead text-text">
         <span className="font-semibold">Today: </span>
-        {`${hint}${day.important ? ', important' : ''}, ${plural(day.brewMinutes, 'minute')} to brew`}
+        {`${hint}${day.important ? ', important' : ''}, ${spokenTime(day.brewMinutes)} to brew`}
       </p>
       <Button asChild variant="secondary">
         <Link to="/plan#today">Change today</Link>

@@ -6,10 +6,11 @@
  * (no Save button). Days the person never set look lighter and say "Default".
  */
 import { Button } from '@brewday/ui/components/button';
+import { Duration } from '@brewday/ui/components/duration';
 import { IconButton } from '@brewday/ui/components/icon-button';
 import { AlertIcon, ChevronDownIcon, ChevronUpIcon } from '@brewday/ui/components/icons';
-import { NumberField } from '@brewday/ui/components/number-field';
 import { busynessOptions, Segmented } from '@brewday/ui/components/segmented';
+import { TimeField } from '@brewday/ui/components/time-field';
 import { Toggle } from '@brewday/ui/components/toggle';
 import { cn } from '@brewday/ui/lib/utils';
 import { useId, useState } from 'react';
@@ -26,7 +27,7 @@ import type {
 import { LockIcon } from './LockIcon';
 import {
   dayLabel,
-  daySummary,
+  dayLoad,
   noTimeText,
   NOT_PLANNED_TEXT,
   RUNS_OUT_TEXT,
@@ -134,7 +135,8 @@ function DayRow({
               {dayLabel(day.date)}
             </h3>
             <p className="text-footnote text-text-muted">
-              {daySummary(day)} · <span>{manual ? 'Set by you' : 'Default'}</span>
+              {dayLoad(day)}, <Duration minutes={day.brewMinutes} /> to brew ·{' '}
+              <span>{manual ? 'Set by you' : 'Default'}</span>
             </p>
           </div>
           <Button
@@ -168,14 +170,12 @@ function DayRow({
                   onCheckedChange={(important) => onDayChange(day.date, { important })}
                   className="min-w-40 flex-1"
                 />
-                <NumberField
+                <TimeField
                   label="Brew time"
-                  unit="min"
-                  unitLabel="minutes"
                   min={MIN_BREW_MINUTES}
                   max={MAX_BREW_MINUTES}
-                  value={day.brewMinutes}
-                  onValueChange={(brewMinutes) => onDayChange(day.date, { brewMinutes })}
+                  minutes={day.brewMinutes}
+                  onMinutesChange={(brewMinutes) => onDayChange(day.date, { brewMinutes })}
                 />
               </div>
             </>

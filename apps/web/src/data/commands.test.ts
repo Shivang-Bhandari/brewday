@@ -436,7 +436,7 @@ describe('swap', () => {
     await addAssignment({ date: TODAY, bagId: a.id });
     await cmd.swap(TODAY, 0, b.id, 'no_time');
     const day = await db.dayPlans.where('date').equals(TODAY).first();
-    expect(day).toMatchObject({ brewMinutes: 5, source: 'manual', busyness: 3 });
+    expect(day).toMatchObject({ brewMinutes: 2.5, source: 'manual', busyness: 3 });
     const slot = await db.assignments.where('[date+slot]').equals([TODAY, 0]).first();
     expect(slot).toMatchObject({ bagId: b.id, methodId: aeroPress });
   });

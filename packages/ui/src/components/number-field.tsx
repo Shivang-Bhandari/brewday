@@ -1,6 +1,6 @@
 /*
  * NumberField: a whole or decimal number with minus and plus steppers, such as grams in
- * a bag, dose, or brew minutes. You can also type a value. The field is a spinbutton:
+ * a bag or a dose (TimeField builds on it for brew times). You can also type a value. The field is a spinbutton:
  * Arrow Up/Down step by `step`, Page Up/Down by ten steps, Home/End jump to min/max.
  * A typed value is checked and clamped to min..max when you leave the field or press Enter.
  * The unit ("g", "min") shows after the number and is read out with it.
@@ -23,6 +23,11 @@ export interface NumberFieldProps {
   unit?: string;
   /** Unit as spoken, such as "grams". Defaults to `unit`. */
   unitLabel?: string;
+  /** How a value shows in the field, and how typed text becomes one. Default: a plain number. */
+  format?: (value: number) => string;
+  parse?: (text: string) => number;
+  /** The value as spoken. Default: the number and its unit. */
+  valueText?: (value: number) => string;
   /** One line of help under the field. */
   description?: string;
   disabled?: boolean;
@@ -34,6 +39,8 @@ function roundToStep(value: number, step: number): number {
   return Number(value.toFixed(decimals));
 }
 
+const parseNumber = (text: string) => Number(text.replace(',', '.'));
+
 export function NumberField({
   label,
   value,
@@ -43,29 +50,32 @@ export function NumberField({
   step = 1,
   unit,
   unitLabel,
+  format = String,
+  parse,
+  valueText,
   description,
   disabled,
   className,
 }: NumberFieldProps) {
   const id = useId();
   const descriptionId = useId();
-  const [draft, setDraft] = useState(String(value));
+  const [draft, setDraft] = useState(format(value));
   // When the value changes from outside, show it (React's "adjust state on prop change").
   const [shown, setShown] = useState(value);
   if (shown !== value) {
     setShown(value);
-    setDraft(String(value));
+    setDraft(format(value));
   }
 
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const commit = (n: number) => {
     const next = roundToStep(clamp(n), step);
-    setDraft(String(next));
+    setDraft(format(next));
     if (next !== value) onValueChange(next);
   };
   const commitDraft = () => {
-    const parsed = Number(draft.replace(',', '.'));
-    if (draft.trim() === '' || Number.isNaN(parsed)) setDraft(String(value));
+    const parsed = (parse ?? parseNumber)(draft);
+    if (draft.trim() === '' || Number.isNaN(parsed)) setDraft(format(value));
     else commit(parsed);
   };
 
@@ -107,14 +117,17 @@ export function NumberField({
           <input
             id={id}
             role="spinbutton"
-            inputMode="decimal"
+            // A number keypad has no colon, so a field with its own format gets the full keyboard.
+            inputMode={parse ? 'text' : 'decimal'}
             autoComplete="off"
             value={draft}
             disabled={disabled}
             aria-valuenow={value}
             aria-valuemin={Number.isFinite(min) ? min : undefined}
             aria-valuemax={Number.isFinite(max) ? max : undefined}
-            aria-valuetext={spokenUnit ? `${value} ${spokenUnit}` : String(value)}
+            aria-valuetext={
+              valueText ? valueText(value) : spokenUnit ? `${value} ${spokenUnit}` : String(value)
+            }
             aria-describedby={description ? descriptionId : undefined}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitDraft}

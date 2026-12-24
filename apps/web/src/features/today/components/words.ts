@@ -2,6 +2,8 @@
  * Every sentence the Today screen writes itself. Plain and calm: no streaks, no blame.
  * Reasons for picks never come from here; they come from Assignment.reason.
  */
+import { spokenTime } from '@brewday/ui/lib/duration';
+
 import type { ISODate, PlanWarning, SwapReason } from '../../../contracts';
 
 function dateOf(d: ISODate): Date {
@@ -59,7 +61,7 @@ export function swapEffect(
 export function blockedText(why: 'frozen' | 'no_time', brewMinutes: number): string {
   return why === 'frozen'
     ? 'In the freezer'
-    : `Takes longer than the ${plural(brewMinutes, 'minute')} set for today`;
+    : `Takes longer than the ${spokenTime(brewMinutes)} set for today`;
 }
 
 /** Where a warning's link goes: the Beans tab for stock problems, else the Schedule tab. */

@@ -56,7 +56,7 @@ test('first-time flow: a new user reaches Today with a pick and a reason in unde
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Brewday' })).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('radio', { name: '1 cup' }).click();
-  await page.getByRole('radio', { name: /^AeroPress, 5 min$/ }).click();
+  await page.getByRole('radio', { name: /^AeroPress, 2 minutes 30 seconds$/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
   // Step 2: three coffees with age chips.
@@ -119,7 +119,7 @@ test('first-time flow by keyboard only (no pointer), with axe on every step', as
   await chooseRadioByKeyboard(
     page,
     page.getByRole('radiogroup', { name: 'Your usual method' }),
-    page.getByRole('radio', { name: /^AeroPress, 5 min$/ }),
+    page.getByRole('radio', { name: /^AeroPress, 2 minutes 30 seconds$/ }),
   );
   await tabTo(page, page.getByRole('button', { name: 'Next' }));
   await page.keyboard.press('Enter');

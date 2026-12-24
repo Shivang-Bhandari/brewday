@@ -7,7 +7,7 @@ import { makeHarness, renderPlan, type Harness } from '../testing/harness';
 
 /*
  * The clock is Monday 14 December 2026, 07:30 (TEST_NOW). The seed gives the two starter
- * methods (Pour-over 12 min, AeroPress 5 min) and default settings (7 days, 1 cup, 10 min).
+ * methods (Pour-over 3:30, AeroPress 2:30) and default settings (7 days, 1 cup, 10 min).
  * With these three bags at their best, the real planner puts Shade Grove on Thursday until
  * Thursday turns heavy (checked in the tests below, not assumed).
  */
@@ -175,7 +175,7 @@ describe('week planner', () => {
     ]);
     const thursday = day('Thursday 17 Dec');
     // Closed: the day in one line, no controls.
-    expect(within(thursday).getByText(/^Normal day, 10 min to brew/)).toBeTruthy();
+    expect(thursday.textContent).toMatch(/Normal day, 10 min10 minutes to brew/);
     expect(within(thursday).queryByRole('radiogroup')).toBeNull();
     const change = within(thursday).getByRole('button', { name: 'Change Thursday' });
     expect(change.getAttribute('aria-expanded')).toBe('false');
@@ -196,7 +196,7 @@ describe('week planner', () => {
     expect(thursday.dataset.source).toBe('default');
     expect(within(thursday).getByText('Default')).toBeTruthy();
     // Each day shows its planned bag, method and the planner's reason.
-    await waitFor(() => expect(thursday.textContent).toContain('AeroPress'));
+    await waitFor(() => expect(thursday.textContent).toContain('Pour-over'));
     expect(thursday.textContent).toMatch(/In its best days|At its best now/);
     expect(within(thursday).getByRole('button', { name: /^Keep .+ for Thursday$/ })).toBeTruthy();
   });
@@ -240,17 +240,17 @@ describe('week planner', () => {
     await threeBags(h);
     renderPlan(h.deps);
     const friday = await findDay('Friday 18 Dec');
-    await waitFor(() => expect(friday.textContent).toContain('AeroPress'));
+    await waitFor(() => expect(friday.textContent).toContain('Pour-over'));
     await openDay('Friday 18 Dec');
     const minutes = within(friday).getByRole('spinbutton', { name: 'Brew time' });
-    fireEvent.change(minutes, { target: { value: '4' } });
+    fireEvent.change(minutes, { target: { value: '2:15' } });
     fireEvent.blur(minutes);
     await waitFor(() =>
-      expect(day('Friday 18 Dec').textContent).toContain(`Warning: ${noTimeText(4)}`),
+      expect(day('Friday 18 Dec').textContent).toContain(`Warning: ${noTimeText(2.25)}`),
     );
-    expect(day('Friday 18 Dec').textContent).not.toContain('AeroPress');
+    expect(day('Friday 18 Dec').textContent).not.toMatch(/AeroPress|Pour-over/);
     // Other days keep their plan.
-    expect(day('Saturday 19 Dec').textContent).toContain('AeroPress');
+    expect(day('Saturday 19 Dec').textContent).toContain('Pour-over');
   });
 
   it('keeps a locked day on its bag after another change', async () => {
@@ -362,7 +362,7 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
     renderPlan(h.deps);
     await findDay('Sunday 20 Dec');
     await screen.findByRole('list', { name: 'Your coffees' });
-    await waitFor(() => expect(day('Sunday 20 Dec').textContent).toContain('AeroPress'));
+    await waitFor(() => expect(day('Sunday 20 Dec').textContent).toContain('Pour-over'));
     await openDay('Monday 14 Dec');
     await openDay('Sunday 20 Dec');
 
@@ -417,7 +417,7 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
         within(day('Monday 14 Dec'))
           .getByRole('spinbutton', { name: 'Brew time' })
           .getAttribute('aria-valuetext'),
-      ).toBe('11 minutes'),
+      ).toBe('10 minutes 30 seconds'),
     );
     // Monday keeps the busyness just set: each change patches only its own field.
     expect(
