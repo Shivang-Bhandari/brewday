@@ -2,7 +2,7 @@
  * The planner's seed (wave 1 brief section 2.6, step 1), in the plan's rule order:
  *   0. each heavy day's first cup gets the best bag that can be brewed that day, and stays
  *      pinned there (owner decision 2026-12-12: "Always the best bag"),
- *   1. urgent bags take their earliest valid slots,
+ *   1. urgent bags take their earliest valid slots, but not while they rest and another is ready,
  *   2. the rest fill from the heaviest day down with the best valid bag,
  *   3. ties go to the oldest roast date, then the lowest id as text.
  */
@@ -111,6 +111,7 @@ export function seed(ctx: PlanContext): SeedResult {
       const remaining = b.doses - (counts[b.index] ?? 0);
       if (remaining <= 0 || urgency(b, remaining) <= 1) break;
       if (assign[sl.index] !== EMPTY || !fitsSlot(ctx, b.index, sl.index)) continue;
+      if (ctx.tooEarly[b.index]?.[sl.index]) continue;
       assign[sl.index] = b.index;
       counts[b.index] = (counts[b.index] ?? 0) + 1;
       urgentSlots.add(sl.index);
@@ -130,8 +131,10 @@ export function seed(ctx: PlanContext): SeedResult {
       (b) => fitsSlot(ctx, b.index, sl.index) && (counts[b.index] ?? 0) < b.doses,
     );
     if (valid.length === 0) continue;
-    const spaced = valid.filter((b) => !breaksGap(ctx, assign, b.index, sl.index));
-    const pool = spaced.length > 0 ? spaced : valid;
+    const rested = valid.filter((b) => !ctx.tooEarly[b.index]?.[sl.index]);
+    const usable = rested.length > 0 ? rested : valid;
+    const spaced = usable.filter((b) => !breaksGap(ctx, assign, b.index, sl.index));
+    const pool = spaced.length > 0 ? spaced : usable;
     let best: BagInfo | undefined;
     for (const b of pool) {
       if (!best) {

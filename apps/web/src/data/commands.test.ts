@@ -317,15 +317,71 @@ describe('undoBrewed', () => {
     await expect(cmd.undoBrewed(brew.id)).rejects.toBeInstanceOf(DataValidationError);
   });
 
-  it('brings back a bag that only that brew finished, ranked last', async () => {
+  it('brings back a bag that only that brew finished, in the place it had', async () => {
     const small = await cmd.addBag({ name: 'Small', gramsTotal: 15, roastDate: '2026-12-01' });
     const other = await cmd.addBag({ name: 'Other', roastDate: '2026-12-01' });
     const brew = await cmd.logBrewed(TODAY, 0, small.id);
     expect((await bag(small.id)).status).toBe('finished');
     expect((await bag(other.id)).rank).toBe(1);
     await cmd.undoBrewed(brew.id);
-    expect(await bag(small.id)).toMatchObject({ status: 'in_rotation', rank: 2 });
+    expect(await bag(small.id)).toMatchObject({ status: 'in_rotation', rank: 1 });
+    expect((await bag(other.id)).rank).toBe(2);
     expect(core.gramsLeft(await bag(small.id), await db.log.toArray())).toBe(15);
+  });
+
+  it('puts it back between its neighbours, or last when the finish kept no rank', async () => {
+    const [a, b, c] = await threeBags();
+    const small = await cmd.addBag({ name: 'Small', gramsTotal: 15, roastDate: '2026-12-01' });
+    await cmd.setRanks([a.id, small.id, b.id, c.id]);
+    const brew = await cmd.logBrewed(TODAY, 0, small.id);
+    await cmd.undoBrewed(brew.id);
+    const ranks = async () =>
+      (await db.bags.toArray()).sort((x, y) => x.rank - y.rank).map((x) => [x.name, x.rank]);
+    expect(await ranks()).toEqual([
+      ['A', 1],
+      ['Small', 2],
+      ['B', 3],
+      ['C', 4],
+    ]);
+
+    // A finish logged before 24 Dec 2026 has no rank.
+    const again = await cmd.logBrewed(TODAY, 0, small.id);
+    const finish = (await logOf('finished')).at(-1)!;
+    await db.log
+      .where('id')
+      .equals(finish.id)
+      .modify((e) => {
+        if (e.type === 'finished') delete e.rank;
+      });
+    await cmd.undoBrewed(again.id);
+    expect((await bag(small.id)).rank).toBe(4);
+  });
+
+  it('seals the bag again when the brew that opened it is undone, and only then', async () => {
+    const [a] = await threeBags();
+    const first = await cmd.logBrewed(TODAY, 0, a.id);
+    expect((await bag(a.id)).storage).toBe('open');
+    const second = await cmd.logBrewed(TODAY, 1, a.id);
+    await cmd.undoBrewed(first.id);
+    expect((await bag(a.id)).storage).toBe('open'); // the second brew still stands
+    await cmd.undoBrewed(second.id);
+    expect((await bag(a.id)).storage).toBe('open'); // the second brew did not open it
+
+    const third = await cmd.addBag({ name: 'D', roastDate: '2026-12-01' });
+    const only = await cmd.logBrewed(TODAY, 2, third.id);
+    await cmd.undoBrewed(only.id);
+    expect((await bag(third.id)).storage).toBe('sealed');
+  });
+
+  it('leaves an open or frozen bag as it is when it is brewed from', async () => {
+    const [a, b] = await threeBags();
+    await cmd.setStorage(a.id, 'open');
+    await cmd.setStorage(b.id, 'frozen');
+    const before = (await logOf('storage_changed')).length;
+    await cmd.logBrewed(TODAY, 0, a.id);
+    await cmd.logBrewed(TODAY, 1, b.id);
+    expect((await bag(b.id)).storage).toBe('frozen');
+    expect(await logOf('storage_changed')).toHaveLength(before);
   });
 
   it('leaves a bag finished by hand finished', async () => {
@@ -427,6 +483,43 @@ describe('swap', () => {
       DataValidationError,
     );
     expect(await logOf('swapped')).toHaveLength(0);
+  });
+});
+
+describe('deleteBag', () => {
+  it('removes the bag, everything logged about it and its planned cups, and nothing else', async () => {
+    const [a, b, c] = await threeBags();
+    await addAssignment({ date: TODAY, bagId: b.id });
+    await addAssignment({ date: addDays(TODAY, 1), bagId: b.id });
+    const kept = await addAssignment({ date: addDays(TODAY, 2), bagId: a.id });
+    const brew = await cmd.logBrewed(TODAY, 0, b.id);
+    await cmd.undoBrewed(brew.id);
+    await cmd.logBrewed(TODAY, 0, b.id);
+    await cmd.rate(b.id, TODAY, 'up');
+    await cmd.swap(addDays(TODAY, 1), 0, c.id, 'mood');
+    await cmd.swap(addDays(TODAY, 1), 0, b.id, 'mood');
+    await cmd.logBrewed(TODAY, 1, a.id);
+    await flush();
+    const replans = planner.triggers.length;
+
+    await cmd.deleteBag(b.id);
+    await flush();
+    expect(await db.bags.get(b.id)).toBeUndefined();
+    const log = await db.log.toArray();
+    expect(JSON.stringify(log)).not.toContain(b.id);
+    expect(log.some((e) => e.type === 'unbrewed')).toBe(false);
+    expect(log.filter((e) => e.type === 'brewed')).toHaveLength(1);
+    expect((await db.assignments.toArray()).map((x) => x.id)).toEqual([kept.id]);
+    expect([(await bag(a.id)).rank, (await bag(c.id)).rank]).toEqual([1, 2]);
+    expect(planner.triggers.length).toBe(replans + 1);
+  });
+
+  it('deletes a finished bag, and rejects an unknown one', async () => {
+    const [a] = await threeBags();
+    await cmd.finishBag(a.id);
+    await cmd.deleteBag(a.id);
+    expect(await db.bags.count()).toBe(2);
+    await expect(cmd.deleteBag(a.id)).rejects.toBeInstanceOf(RecordNotFoundError);
   });
 });
 

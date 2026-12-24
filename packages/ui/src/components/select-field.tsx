@@ -45,7 +45,7 @@ export function SelectField({
           onChange={(e) => onValueChange(e.target.value)}
           aria-describedby={description ? descriptionId : undefined}
           className={cn(
-            'min-h-11 w-full cursor-pointer appearance-none rounded-md border border-border',
+            'min-h-11 w-full cursor-pointer appearance-none rounded-md border border-control',
             'bg-surface pr-10 pl-3 text-body text-text',
           )}
         >

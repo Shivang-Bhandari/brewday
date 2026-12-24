@@ -1,10 +1,11 @@
 /*
  * One bag (/stock/:bagId, wave 2 brief section 4.3). Every field saves as soon as it is
  * changed (updateBag), storage with setStorage so frozen days are counted, grams with
- * correctGrams, and Finish bag with finishBag behind a confirmation. History below.
+ * correctGrams, and Finish bag with finishBag behind a confirmation. History below, then
+ * Delete for a coffee added by mistake (deleteBag, behind a confirmation).
  */
 import { useRef, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
@@ -20,6 +21,7 @@ import { NumberField } from '@brewday/ui/components/number-field';
 import { PageHeader } from '@brewday/ui/components/page-header';
 import { SelectField } from '@brewday/ui/components/select-field';
 import { Loading } from '@brewday/ui/components/skeleton';
+import { useToast } from '@brewday/ui/components/toast';
 
 import {
   todayLocal,
@@ -43,6 +45,7 @@ import {
 import { checkedMethods, MethodChecklist, toMethodIds } from '../components/MethodChecklist';
 import {
   AGE_OPTIONS,
+  deleteText,
   dosesLeftText,
   formatAt,
   plural,
@@ -124,11 +127,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function BagDetail({ bag, data }: { bag: Bag; data: DetailData }) {
   const deps = useStockDeps();
   const { run, failed } = useSaver();
+  const navigate = useNavigate();
+  const toast = useToast();
   const summary = useRef<HTMLDivElement>(null);
   const state = data.states.find((s) => s.bag.id === bag.id);
   const stale = data.warnings.find((w) => w.type === 'will_go_stale' && w.bagId === bag.id);
   const finished = bag.status === 'finished';
   const finishedAt = data.log.filter((e) => e.type === 'finished' && e.bagId === bag.id).at(-1)?.at;
+  const undone = new Set(data.log.flatMap((e) => (e.type === 'unbrewed' ? [e.brewedEntryId] : [])));
+  const brews = data.log.filter((e) => e.type === 'brewed' && !undone.has(e.id)).length;
   const names = new Map(data.bags.map((b) => [b.id, b.name]));
   const today = todayLocal(deps.now());
   const update = (patch: Parameters<typeof deps.updateBag>[1]) =>
@@ -347,6 +354,26 @@ function BagDetail({ bag, data }: { bag: Bag; data: DetailData }) {
           entries={data.log}
           nameOf={(id) => names.get(id) ?? 'another coffee'}
         />
+
+        <div className="flex flex-col items-start gap-2 px-1">
+          <p className="text-subhead text-text-muted">
+            Added by mistake? Deleting removes this coffee and its history.
+          </p>
+          <ConfirmDialog
+            title={`Delete ${bag.name}?`}
+            description={deleteText(brews)}
+            confirmLabel="Delete coffee"
+            destructive
+            onConfirm={() =>
+              void run(() => deps.deleteBag(bag.id)).then((ok) => {
+                if (!ok) return;
+                toast.show({ message: `${bag.name} deleted.` });
+                void navigate('/stock', { replace: true });
+              })
+            }
+            trigger={<Button variant="secondary">Delete coffee</Button>}
+          />
+        </div>
       </div>
     </>
   );

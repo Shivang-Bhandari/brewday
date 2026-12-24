@@ -248,6 +248,17 @@
     text-size-adjust: 100%;
   }
 
+  /* iPhone and iPad: Settings > Display & Brightness > Text Size changes only the system text
+     styles, so take the root size from "body", which is 17px at the default setting. Only touch
+     Safari has -webkit-touch-callout; on a Mac, "body" is 13px and would shrink everything. */
+  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+    html {
+      font: -apple-system-body;
+      font-family: var(--font-ui);
+      line-height: calc(22rem / 17);
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;

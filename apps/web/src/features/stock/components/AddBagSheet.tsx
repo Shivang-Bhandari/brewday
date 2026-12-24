@@ -58,12 +58,15 @@ export function AddBagSheet({
 
   // Closing keeps what was typed: a stray tap outside or a swipe must not lose it. "Start
   // again" clears it.
+  // The note about a kept draft is decided as the sheet opens, so it never flashes on closing.
   const [resumed, setResumed] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setResumed(hasDraft(state));
+  }
   const close = (next: boolean) => {
-    if (!next) {
-      dispatch({ type: 'closed' });
-      setResumed(hasDraft(state));
-    }
+    if (!next) dispatch({ type: 'closed' });
     onOpenChange(next);
   };
   const startAgain = () => {

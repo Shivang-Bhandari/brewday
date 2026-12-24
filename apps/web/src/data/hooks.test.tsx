@@ -170,7 +170,13 @@ describe('hooks re-render after a command commits', () => {
     await cmd.undoBrewed(brew.id);
     await cmd.rate(b.id, TODAY, 'up');
     await waitFor(() =>
-      expect(forA.result.current?.map((e) => e.type)).toEqual(['bag_added', 'brewed', 'unbrewed']),
+      expect(forA.result.current?.map((e) => e.type).sort()).toEqual([
+        'bag_added',
+        'brewed',
+        'storage_changed', // the brew opened the bag
+        'storage_changed', // and the undo sealed it again
+        'unbrewed',
+      ]),
     );
     await planner.replan('manual');
     const tomorrow = addDays(TODAY, 1);
@@ -179,6 +185,6 @@ describe('hooks re-render after a command commits', () => {
     await cmd.swap(tomorrow, 0, other, 'mood');
     await waitFor(() => expect(forA.result.current?.at(-1)?.type).toBe('swapped'));
     expect(since.result.current).toEqual([]);
-    await waitFor(() => expect(sinceToday.result.current).toHaveLength(6));
+    await waitFor(() => expect(sinceToday.result.current).toHaveLength(8));
   });
 });
