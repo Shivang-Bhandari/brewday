@@ -18,11 +18,13 @@ import { BeanIcon } from '@brewday/ui/components/icons';
 import { Loaded } from '@brewday/ui/components/loaded';
 import { NumberField } from '@brewday/ui/components/number-field';
 import { PageHeader } from '@brewday/ui/components/page-header';
+import { SelectField } from '@brewday/ui/components/select-field';
 import { Loading } from '@brewday/ui/components/skeleton';
 
 import {
   todayLocal,
   type Bag,
+  type BagRegion,
   type BagState,
   type BrewMethod,
   type LogEntry,
@@ -32,6 +34,12 @@ import { BagHistory } from '../components/BagHistory';
 import { CorrectGramsSheet } from '../components/CorrectGramsSheet';
 import { EditableText } from '../components/EditableText';
 import { FreshnessEditor } from '../components/FreshnessEditor';
+import {
+  HARVEST_UNKNOWN,
+  harvestOptions,
+  NO_REGION,
+  REGION_OPTIONS,
+} from '../components/growWords';
 import { checkedMethods, MethodChecklist, toMethodIds } from '../components/MethodChecklist';
 import {
   AGE_OPTIONS,
@@ -224,6 +232,30 @@ function BagDetail({ bag, data }: { bag: Bag; data: DetailData }) {
             autoComplete="off"
             onCommit={(roaster) => update({ roaster: roaster || undefined })}
           />
+          <SelectField
+            label="Where it was grown"
+            options={REGION_OPTIONS}
+            value={bag.region ?? NO_REGION}
+            onValueChange={(region) => update({ region: (region as BagRegion) || undefined })}
+          />
+          {bag.region !== undefined && bag.region !== 'elsewhere' ? (
+            <>
+              <EditableText
+                label="Estate"
+                value={bag.estate ?? ''}
+                autoComplete="off"
+                onCommit={(estate) => update({ estate: estate || undefined })}
+              />
+              <ChipGroup
+                label="Crop"
+                options={harvestOptions(today, bag.harvestYear)}
+                value={bag.harvestYear === undefined ? HARVEST_UNKNOWN : String(bag.harvestYear)}
+                onValueChange={(v) =>
+                  update({ harvestYear: v === HARVEST_UNKNOWN ? undefined : Number(v) })
+                }
+              />
+            </>
+          ) : null}
           <EditableText
             label="Origin"
             value={bag.origin ?? ''}

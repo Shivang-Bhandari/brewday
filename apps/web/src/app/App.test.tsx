@@ -71,6 +71,8 @@ describe('tabs and feature routes', () => {
     ['/plan', 'Schedule', 'Schedule'],
     ['/stock', 'Beans', 'Beans'],
     ['/stock/00000000-0000-4000-8000-000000000001', 'Beans', 'Beans'],
+    ['/passport', 'Kaapi passport', 'Beans'],
+    ['/passport/coorg', 'Coorg', 'Beans'],
     ['/settings', 'Settings', 'Settings'],
   ])('%s shows the %s screen with the %s tab current', async (path, heading, tab) => {
     renderApp(done, path);

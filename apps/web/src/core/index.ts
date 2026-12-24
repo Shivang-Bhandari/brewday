@@ -22,6 +22,7 @@ export {
 export { bagState, dosesLeft, gramsLeft } from './stock';
 export { plan } from './plan';
 export { reasonText, weekdayName } from './plan/reasons';
+export * from './passport';
 
 /** The one CoreApi object the data layer and the planner worker use. */
 export const core: CoreApi = {

@@ -1,7 +1,7 @@
 /*
  * Add a coffee (wave 2 brief section 4.2): a sheet with a typed reducer. Only the name is
- * needed. Saves with addBag; origin and process, which NewBagInput does not take, are
- * set straight after with updateBag.
+ * needed. Saves with addBag; origin, process and where it was grown, which NewBagInput
+ * does not take, are set straight after with updateBag.
  */
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 
@@ -27,6 +27,7 @@ import {
   type AddBagAction,
 } from './addBagReducer';
 import { COFFEE_LOOKUP_ENABLED } from './flags';
+import { GrownFields } from './GrownFields';
 import { MethodChecklist } from './MethodChecklist';
 import { TextField } from './TextField';
 import { AGE_OPTIONS, ROAST_LEVEL_OPTIONS, STORAGE_OPTIONS } from './words';
@@ -204,6 +205,7 @@ function AddBagForm({
         value={state.roastLevel}
         onValueChange={(value) => dispatch({ type: 'roast_level', value })}
       />
+      <GrownFields state={state} dispatch={dispatch} today={today} />
 
       <div>
         {state.roastBy === 'chip' ? (

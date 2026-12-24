@@ -22,10 +22,22 @@ export interface FreshnessCurve {
 
 export type RoastLevel = 'light' | 'medium' | 'dark';
 
+/** India's growing regions: the Coffee Board's 13 regional coffees, plus Koraput (Kaapi passport). */
+export const COFFEE_REGION_IDS = [
+  'bababudangiris', 'chikmagalur', 'manjarabad', 'coorg', 'biligiris', 'wayanad', 'travancore',
+  'nilgiris', 'anamalais', 'pulneys', 'sheveroys', 'araku', 'koraput', 'brahmaputra',
+] as const;
+export type CoffeeRegionId = (typeof COFFEE_REGION_IDS)[number];
+/** 'elsewhere' = grown outside India, or a blend of regions. It never earns a stamp. */
+export type BagRegion = CoffeeRegionId | 'elsewhere';
+
 export interface Bag extends BaseRecord {
   name: string;
   roaster?: string;
   origin?: string;
+  region?: BagRegion;           // where in India it was grown; missing = not said yet
+  estate?: string;              // farm, estate or collective, as printed on the bag
+  harvestYear?: number;         // first year of the crop season: 2025 = the 2025/26 crop
   process?: string;
   roastLevel?: RoastLevel;
   roastDate?: ISODate;          // exact, from the calendar picker

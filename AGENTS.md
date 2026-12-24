@@ -38,6 +38,7 @@ Pattern: **a functional core with an imperative shell, on a local-first data lay
 | `apps/web/src/features/onboarding/`                                  | First-time flow                                           | Wave 2, package 5                                    |
 | `apps/web/src/features/today/`                                       | Today screen and swap sheet                               | Wave 2, package 6                                    |
 | `apps/web/src/features/rotation/`                                    | Rotation view and week planner                            | Wave 2, package 7                                    |
+| `apps/web/src/features/passport/`                                    | Kaapi passport: map, stamps, regions                      | See `docs/kaapi-passport.md`                         |
 | `apps/web/src/features/stock/`, `apps/web/src/features/settings/`    | Stock list, bag editing, settings                         | Wave 2, package 8                                    |
 | `apps/web/src/worker/`, the PWA section of `apps/web/vite.config.ts` | Web Worker and service worker                             | Wave 3, package 9                                    |
 | `apps/web/e2e/`                                                      | Playwright tests                                          | Wave 3, package 9                                    |

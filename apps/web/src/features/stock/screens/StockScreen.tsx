@@ -14,6 +14,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronUpIcon,
+  PassportIcon,
   PlusIcon,
 } from '@brewday/ui/components/icons';
 import { ListGroup, ListRow } from '@brewday/ui/components/list-row';
@@ -22,6 +23,7 @@ import { PageHeader } from '@brewday/ui/components/page-header';
 import { Loading } from '@brewday/ui/components/skeleton';
 import { useToast } from '@brewday/ui/components/toast';
 
+import { COFFEE_REGIONS } from '../../../core';
 import { AddBagSheet } from '../components/AddBagSheet';
 import { dosesLeftText, formatAt, STORAGE_LABEL, staleText } from '../components/words';
 import { useStockList, type StockRow } from '../hooks/useStockList';
@@ -66,6 +68,17 @@ export function StockScreen() {
             />
           ) : (
             <div className="flex flex-col gap-6 pb-6">
+              <ListGroup aria-label="Kaapi passport">
+                <ListRow
+                  asChild
+                  leading={<PassportIcon />}
+                  title="Kaapi passport"
+                  subtitle={`${list.regionsBrewed} of ${COFFEE_REGIONS.length} Indian regions brewed`}
+                  trailing={<ChevronRightIcon size={18} />}
+                >
+                  <Link to="/passport" />
+                </ListRow>
+              </ListGroup>
               {list.active.length > 0 ? (
                 <ListGroup label="In rotation and resting">
                   {list.active.map((r) => (
