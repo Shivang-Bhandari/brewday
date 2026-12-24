@@ -23,7 +23,7 @@ export interface AddBagState {
   roaster: string;
   /** Preselected to light (owner, 2026-12-12); always shown, never required. */
   roastLevel: RoastLevel;
-  /** Age as a chip, or an exact roast date. */
+  /** An exact roast date from the calendar (first, as it is printed on the bag), or a rough age. */
   roastBy: 'chip' | 'date';
   ageChip: AgeChip | undefined;
   roastDate: ISODate | undefined;
@@ -49,7 +49,7 @@ export const initialAddBagState: AddBagState = {
   name: '',
   roaster: '',
   roastLevel: DEFAULT_ROAST_LEVEL,
-  roastBy: 'chip',
+  roastBy: 'date',
   ageChip: undefined,
   roastDate: undefined,
   storage: 'sealed',
@@ -85,6 +85,8 @@ export type AddBagAction =
   | { type: 'save_start' }
   | { type: 'save_invalid' }
   | { type: 'save_failed' }
+  /** The sheet closed: errors go, what was typed stays for next time. */
+  | { type: 'closed' }
   | { type: 'reset' };
 
 export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagState {
@@ -121,9 +123,20 @@ export function addBagReducer(state: AddBagState, action: AddBagAction): AddBagS
       return { ...state, triedToSave: true, saving: false };
     case 'save_failed':
       return { ...state, saving: false, saveFailed: true };
+    case 'closed':
+      return { ...state, triedToSave: false, saveFailed: false };
     case 'reset':
       return initialAddBagState;
   }
+}
+
+/** Whether anything has been typed or picked that closing the sheet should not throw away. */
+export function hasDraft(state: AddBagState): boolean {
+  return (Object.keys(initialAddBagState) as (keyof AddBagState)[]).some(
+    (key) =>
+      !['showMore', 'triedToSave', 'saving', 'saveFailed', 'roastBy'].includes(key) &&
+      (key === 'unticked' ? state.unticked.length > 0 : state[key] !== initialAddBagState[key]),
+  );
 }
 
 /**

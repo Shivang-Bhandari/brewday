@@ -7,11 +7,12 @@ import { Button } from '@brewday/ui/components/button';
 import { EmptyState } from '@brewday/ui/components/empty-state';
 import { Loaded } from '@brewday/ui/components/loaded';
 import { PageHeader } from '@brewday/ui/components/page-header';
+import { busynessOptions } from '@brewday/ui/components/segmented';
 import { Loading } from '@brewday/ui/components/skeleton';
 import { Link } from 'react-router';
 
 import { SlotCard } from '../components/SlotCard';
-import { longDate, warningTexts } from '../components/words';
+import { longDate, plural, warningTexts } from '../components/words';
 import { useTodayDeps } from '../hooks/deps';
 import { useToday, useTodayView, type TodayView } from '../hooks/useTodayView';
 
@@ -41,7 +42,8 @@ function TodayBody({ view }: { view: TodayView }) {
             view={s}
             today={view.today}
             cupsPerDay={view.cupsPerDay}
-            candidates={[]}
+            brewMinutes={view.day.brewMinutes}
+            options={{ ready: [], resting: [], blocked: [] }}
           />
         ))}
         <EmptyState
@@ -65,9 +67,12 @@ function TodayBody({ view }: { view: TodayView }) {
           view={s}
           today={view.today}
           cupsPerDay={view.cupsPerDay}
-          candidates={view.swapCandidates(s)}
+          brewMinutes={view.day.brewMinutes}
+          options={view.swapOptions(s)}
         />
       ))}
+
+      {brewedSlots.length < view.slots.length ? <DayLine day={view.day} /> : null}
 
       {tomorrow.length > 0 ? (
         <p className="px-1 text-subhead text-text">
@@ -99,6 +104,22 @@ function TodayBody({ view }: { view: TodayView }) {
           );
         },
       )}
+    </div>
+  );
+}
+
+/** How today is set, with the way to change it: a heavy day gets a better coffee. */
+function DayLine({ day }: { day: TodayView['day'] }) {
+  const hint = busynessOptions.find((o) => o.value === `${day.busyness}`)?.hint ?? 'Normal day';
+  return (
+    <div className="flex items-center justify-between gap-3 px-1">
+      <p className="text-subhead text-text">
+        <span className="font-semibold">Today: </span>
+        {`${hint}${day.important ? ', important' : ''}, ${plural(day.brewMinutes, 'minute')} to brew`}
+      </p>
+      <Button asChild variant="secondary">
+        <Link to="/plan#today">Change today</Link>
+      </Button>
     </div>
   );
 }

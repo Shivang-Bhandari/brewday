@@ -12,6 +12,7 @@ import type {
   Bag,
   BagState,
   BrewMethod,
+  DayPlan,
   Id,
   ISODate,
   LogEntry,
@@ -43,8 +44,8 @@ export interface TodayView {
   today: ISODate;
   tomorrow: ISODate;
   cupsPerDay: number;
-  /** Today's brew time, from the day plan. */
-  brewMinutes: number;
+  /** How today is set in the schedule: how heavy it is and the minutes there are to brew. */
+  day: Pick<DayPlan, 'busyness' | 'important' | 'brewMinutes'>;
   slots: SlotView[];
   /** Tomorrow's picks, in slot order, as bag and method names. */
   tomorrowPicks: { bagName: string; methodName: string | undefined }[];
@@ -53,8 +54,21 @@ export interface TodayView {
   /** Every non-finished bag is gone. */
   noBags: boolean;
   bagName: (id: Id) => string | undefined;
-  /** Bags the user can swap a cup to, best first. */
-  swapCandidates: (slot: SlotView) => BagState[];
+  /** Bags the user can swap a cup to, and the ones that cannot be used today. */
+  swapOptions: (slot: SlotView) => SwapOptions;
+}
+
+/** Why a bag cannot be swapped in today. */
+export type SwapBlock = 'frozen' | 'no_time';
+
+/** The bags for the swap sheet, each group in rank order. */
+export interface SwapOptions {
+  /** Rested bags that fit today's brew time. */
+  ready: BagState[];
+  /** Still resting. The person may want one anyway, and the planner may use one too. */
+  resting: BagState[];
+  /** Shown with the reason, so no coffee goes missing without a word. */
+  blocked: { state: BagState; why: SwapBlock }[];
 }
 
 /** Milliseconds from `at` until just after the next local midnight (at least one second). */
@@ -148,6 +162,11 @@ export function useTodayView(): TodayView | undefined {
   const ratings = new Map<Id, 'up' | 'down'>();
   for (const e of log) if (e.type === 'rated' && e.date === today) ratings.set(e.bagId, e.thumbs);
   const brewMinutes = dayPlans[0]?.brewMinutes ?? settings.defaultBrewMinutes;
+  const day = {
+    busyness: dayPlans[0]?.busyness ?? 3,
+    important: dayPlans[0]?.important ?? false,
+    brewMinutes,
+  } as const;
 
   const todayRows = assignments.filter((a) => a.date === today);
   const slots: SlotView[] = Array.from({ length: settings.cupsPerDay }, (_, slot) => {
@@ -188,34 +207,34 @@ export function useTodayView(): TodayView | undefined {
     (w) => !((w.type === 'runs_out' || w.type === 'no_time') && w.date === today),
   );
 
-  const swapCandidates = (slot: SlotView): BagState[] => {
+  const swapOptions = (slot: SlotView): SwapOptions => {
     const current = slot.assignment?.bagId;
-    return (
-      bagStates
-        .filter(
-          (s) =>
-            s.bag.id !== current &&
-            s.bag.status === 'in_rotation' &&
-            s.bag.storage !== 'frozen' &&
-            s.dosesLeft > 0 &&
-            methodsFor(s.bag, methods).some((m) => m.minutes <= brewMinutes),
-        )
-        // The planner prefers higher-ranked bags. Ranks are unique among bags that are not
-        // finished, so rank alone gives the order and freshness never has to break a tie.
-        .sort((a, b) => a.bag.rank - b.bag.rank)
-    );
+    const options: SwapOptions = { ready: [], resting: [], blocked: [] };
+    // The planner prefers higher-ranked bags. Ranks are unique among bags that are not
+    // finished, so rank alone gives the order and freshness never has to break a tie.
+    const others = bagStates
+      .filter((s) => s.bag.id !== current && s.bag.status !== 'finished' && s.dosesLeft > 0)
+      .sort((a, b) => a.bag.rank - b.bag.rank);
+    for (const state of others) {
+      if (state.bag.storage === 'frozen') options.blocked.push({ state, why: 'frozen' });
+      else if (!methodsFor(state.bag, methods).some((m) => m.minutes <= brewMinutes)) {
+        options.blocked.push({ state, why: 'no_time' });
+      } else if (state.bag.status === 'resting') options.resting.push(state);
+      else options.ready.push(state);
+    }
+    return options;
   };
 
   return {
     today,
     tomorrow,
     cupsPerDay: settings.cupsPerDay,
-    brewMinutes,
+    day,
     slots,
     tomorrowPicks,
     warnings: shown,
     noBags: bagStates.length === 0,
     bagName: (id) => bagById.get(id)?.name,
-    swapCandidates,
+    swapOptions,
   };
 }

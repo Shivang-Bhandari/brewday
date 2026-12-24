@@ -101,6 +101,8 @@ const PAIRS: Pair[] = [
   // Non-text UI, 3:1 (WCAG 1.4.11)
   ['switch track, on', '--tab', ['--surface'], 3],
   ['switch track border, off', '--text-muted', ['--surface'], 3],
+  ['edge of a field or unpicked chip, on a card', '--control', ['--surface'], 3],
+  ['edge of a field or unpicked chip, on the page', '--control', ['--bg'], 3],
   ['warning icon on surface', '--danger', ['--surface'], 3],
   ['focus ring on page', '--focus', ['--bg'], 3],
   ['focus ring on the brew card (uses card text colour)', '--card-text', ['--card'], 3],

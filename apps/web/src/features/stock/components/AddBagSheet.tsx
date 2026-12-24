@@ -3,7 +3,7 @@
  * needed. Saves with addBag; origin, process and where it was grown, which NewBagInput
  * does not take, are set straight after with updateBag.
  */
-import { useEffect, useReducer, useRef, type RefObject } from 'react';
+import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 
 import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
@@ -18,6 +18,7 @@ import { todayLocal, type Bag, type BrewMethod } from '../../../contracts';
 import { useStockDeps } from '../hooks/stockDeps';
 import {
   addBagReducer,
+  hasDraft,
   initialAddBagState,
   toBagInput,
   validateAddBag,
@@ -55,9 +56,20 @@ export function AddBagSheet({
   const allIds = (methods ?? []).map((m) => m.id);
   const errors = state.triedToSave ? validateAddBag(state, allIds) : {};
 
+  // Closing keeps what was typed: a stray tap outside or a swipe must not lose it. "Start
+  // again" clears it.
+  const [resumed, setResumed] = useState(false);
   const close = (next: boolean) => {
-    if (!next) dispatch({ type: 'reset' });
+    if (!next) {
+      dispatch({ type: 'closed' });
+      setResumed(hasDraft(state));
+    }
     onOpenChange(next);
+  };
+  const startAgain = () => {
+    dispatch({ type: 'reset' });
+    setResumed(false);
+    nameRef.current?.focus();
   };
 
   const save = async () => {
@@ -75,6 +87,7 @@ export function AddBagSheet({
       const bag = await addBag(input);
       if (Object.keys(extra).length > 0) await updateBag(bag.id, extra);
       dispatch({ type: 'reset' });
+      setResumed(false);
       onOpenChange(false);
       onAdded(bag);
     } catch {
@@ -105,6 +118,7 @@ export function AddBagSheet({
             lookupEnabled={lookupEnabled}
             nameRef={nameRef}
             urlRef={urlRef}
+            onStartAgain={resumed ? startAgain : undefined}
           />
         )}
       </Loaded>
@@ -121,6 +135,8 @@ interface AddBagFormProps {
   lookupEnabled: boolean;
   nameRef: RefObject<HTMLInputElement | null>;
   urlRef: RefObject<HTMLInputElement | null>;
+  /** Set when the sheet reopened with an unfinished coffee in it. */
+  onStartAgain?: () => void;
 }
 
 function AddBagForm({
@@ -132,6 +148,7 @@ function AddBagForm({
   lookupEnabled,
   nameRef,
   urlRef,
+  onStartAgain,
 }: AddBagFormProps) {
   const ticked = new Set(methods.map((m) => m.id).filter((id) => !state.unticked.includes(id)));
   const originRef = useRef<HTMLInputElement>(null);
@@ -145,6 +162,18 @@ function AddBagForm({
       {state.saveFailed ? (
         <Banner tone="warning" live>
           The coffee was not saved. Please try again.
+        </Banner>
+      ) : null}
+
+      {onStartAgain ? (
+        <Banner
+          action={
+            <Button variant="secondary" onClick={onStartAgain}>
+              Start again
+            </Button>
+          }
+        >
+          This is the coffee you had not saved yet.
         </Banner>
       ) : null}
 

@@ -31,14 +31,14 @@ export function compareTies(a: BagInfo, b: BagInfo): number {
 
 const TIE = 1e-12;
 
-/** True when bag `bi` already sits within noRepeatGap slots of slot `si`. */
+/** True when bag `bi` already sits within `gap` slots (default noRepeatGap) of slot `si`. */
 export function breaksGap(
   ctx: PlanContext,
   assign: readonly number[],
   bi: number,
   si: number,
+  gap: number = ctx.noRepeatGap,
 ): boolean {
-  const gap = ctx.noRepeatGap;
   for (let k = Math.max(0, si - gap); k <= Math.min(ctx.slots.length - 1, si + gap); k += 1) {
     if (k !== si && assign[k] === bi) return true;
   }

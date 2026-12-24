@@ -35,6 +35,7 @@ describe('Beans list', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
     fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: '  Kenya AA ' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pick a rough age instead' }));
     // Radix radio items select on keyboard focus / pointer; a click selects in jsdom.
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Two weeks' }));
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save coffee' }));
@@ -45,7 +46,10 @@ describe('Beans list', () => {
     expect(link.textContent).toContain('Sealed');
     // 250 g at the default 15 g dose.
     await waitFor(() => expect(link.textContent).toContain('16 doses left'));
+    expect(link.textContent).toContain('In its best days');
+    // The first coffee has nothing to be ranked against.
     expect(await screen.findByText('Kenya AA added.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rank it' })).toBeNull();
 
     const [bag] = await h.db.bags.toArray();
     expect(bag).toMatchObject({
@@ -166,9 +170,11 @@ describe('Beans list', () => {
     fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'Old Estate' } });
     fireEvent.change(within(sheet).getByLabelText('Roaster'), { target: { value: 'Blue Tokai' } });
 
-    const toggle = within(sheet).getByRole('button', { name: 'Use the exact roast date' });
+    // The calendar comes first (owner, 12 Dec 2026); the rough age is one tap away.
+    const toggle = within(sheet).getByRole('button', { name: 'Pick a rough age instead' });
     fireEvent.click(toggle);
-    expect(toggle.textContent).toBe('Pick a rough age instead');
+    expect(toggle.textContent).toBe('Use the exact roast date');
+    fireEvent.click(toggle);
     const date = within(sheet).getByLabelText('Roast date');
     expect(date.getAttribute('max')).toBe('2026-12-14');
     fireEvent.change(date, { target: { value: '2026-12-12' } });
@@ -242,18 +248,48 @@ describe('Beans list', () => {
     expect((within(sheet).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('X');
   });
 
-  it('closing the sheet forgets what was typed', async () => {
+  it('keeps an unfinished coffee when the sheet closes, and can start again', async () => {
     renderStock(h);
     await screen.findByText(/No coffees yet/);
     const open = () => fireEvent.click(screen.getAllByRole('button', { name: 'Add a coffee' })[0]!);
+    const nameIn = (el: HTMLElement) => within(el).getByLabelText(/^Name/) as HTMLInputElement;
     open();
     let sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
-    fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'Draft' } });
+    expect(within(sheet).queryByRole('button', { name: 'Start again' })).toBeNull();
+    fireEvent.change(nameIn(sheet), { target: { value: 'Draft' } });
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    open();
+    sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
+    expect(nameIn(sheet).value).toBe('Draft');
+    expect(within(sheet).getByText(/you had not saved yet/)).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Start again' }));
+    expect(nameIn(sheet).value).toBe('');
+    expect(document.activeElement).toBe(nameIn(sheet));
+    expect(within(sheet).queryByRole('button', { name: 'Start again' })).toBeNull();
+
+    // Closed with nothing in it: no note next time.
     fireEvent.keyDown(sheet, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     open();
     sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
-    expect((within(sheet).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('');
+    expect(within(sheet).queryByText(/you had not saved yet/)).toBeNull();
+    expect(await h.db.bags.count()).toBe(0);
+  });
+
+  it('says a new coffee is ranked last and links to the ranking when there are others', async () => {
+    await h.commands.addBag({ name: 'Kenya AA', ageChip: 'two_weeks' });
+    const { router } = renderStock(h);
+    await screen.findByRole('link', { name: /Kenya AA/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a coffee' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Add a coffee' });
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'New Crop' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save coffee' }));
+    expect(await screen.findByText('New Crop added, ranked last.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Rank it' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plan'));
+    expect(router.state.location.hash).toBe('#rank');
   });
 
   it('groups bags: rotation, frozen, and finished collapsed with the finish date', async () => {

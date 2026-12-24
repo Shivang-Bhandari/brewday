@@ -42,7 +42,7 @@ test('daily use: Brewed it, Undo, Brewed it again, thumbs up', async ({ page }) 
   expect(await gramsLeftOn(card)).toBe(before - dose);
   await expectNoAxeViolations(page);
 
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await card.getByRole('button', { name: `Undo brewing ${name}` }).click();
   await expect(card.getByRole('button', { name: 'Brewed it' })).toBeVisible();
   expect(await gramsLeftOn(card)).toBe(before);
 

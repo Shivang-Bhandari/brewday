@@ -31,6 +31,7 @@
   --danger: #ff3b30; /* TODO(owner): not in design system v0.3 (it says "system red"; this is iOS system red, light) */
   --success: #34c759; /* TODO(owner): not in design system v0.3 (it says "system green"; this is iOS system green, light) */
   --border: #dde2d4;
+  --control: #55665a; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #1f3d2b; /* TODO(owner): not in design system v0.3 */
 
   /* Primary action button: cherry-tinted glass, white text. */
@@ -62,6 +63,7 @@
   --danger: #ff453a; /* TODO(owner): not in design system v0.3 (iOS system red, dark) */
   --success: #30d158; /* TODO(owner): not in design system v0.3 (iOS system green, dark) */
   --border: #2c4a37;
+  --control: #b9c7ae; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #f4f1e8; /* TODO(owner): not in design system v0.3 */
 
   --action: rgba(196, 98, 58, 0.92);
@@ -88,6 +90,7 @@
   --danger: #ff3b30; /* TODO(owner): not in design system v0.3 (iOS system red, light) */
   --success: #34c759; /* TODO(owner): not in design system v0.3 (iOS system green, light) */
   --border: #e6d3dd;
+  --control: #6b5562; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #6e3a5c; /* TODO(owner): not in design system v0.3 */
 
   /* Primary action button: plum glass, white text. */
@@ -117,6 +120,7 @@
   --danger: #ff453a; /* TODO(owner): not in design system v0.3 (iOS system red, dark) */
   --success: #30d158; /* TODO(owner): not in design system v0.3 (iOS system green, dark) */
   --border: #43303c;
+  --control: #c9b3c0; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #d7a6c6; /* TODO(owner): not in design system v0.3 */
 
   /* Primary action button: guava glass, dark text. */
@@ -148,6 +152,7 @@
   --danger: #ff3b30;
   --success: #34c759;
   --border: rgba(31, 28, 26, 0.12);
+  --control: #8c857f; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #1f1c1a;
 
   --action: #6e3a5c;
@@ -175,6 +180,7 @@
   --danger: #ff453a;
   --success: #30d158;
   --border: rgba(242, 239, 235, 0.12);
+  --control: #857e78; /* edge of a field or an unpicked chip: 3:1 (WCAG 1.4.11) */
   --focus: #f2efeb;
 
   --action: #d9a3c6;

@@ -17,7 +17,7 @@ export function Tile({ children, tone = 'chip', accessibleLabel, className }: Ti
   return (
     <span
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-sm text-caption-2 font-bold uppercase',
+        'inline-flex min-h-8 min-w-8 items-center justify-center rounded-sm px-0.5 text-caption-2 font-bold uppercase',
         tone === 'accent' ? 'bg-accent text-accent-text' : 'bg-chip text-text',
         className,
       )}

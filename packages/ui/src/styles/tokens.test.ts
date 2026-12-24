@@ -15,6 +15,7 @@ const REQUIRED = [
   '--danger',
   '--success',
   '--border',
+  '--control',
   '--focus',
   '--action',
   '--action-text',

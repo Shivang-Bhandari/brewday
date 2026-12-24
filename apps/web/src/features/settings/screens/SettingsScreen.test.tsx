@@ -34,11 +34,8 @@ describe('Settings', () => {
     expect(within(plan).getByRole('radio', { name: '1 cup' }).getAttribute('aria-checked')).toBe(
       'true',
     );
-    expect(
-      within(plan)
-        .getByRole('spinbutton', { name: 'Coffees in rotation' })
-        .getAttribute('aria-valuenow'),
-    ).toBe('6');
+    // The planner never read this setting, so the screen no longer offers it.
+    expect(within(plan).queryByRole('spinbutton', { name: 'Coffees in rotation' })).toBeNull();
     expect(
       within(plan)
         .getByRole('spinbutton', { name: 'Cups before a coffee repeats' })
@@ -71,7 +68,7 @@ describe('Settings', () => {
     expect(today.map((a) => a.slot).sort()).toEqual([0, 1]);
   });
 
-  it('saves days to plan, rotation size, repeat gap, brew time and dose within their limits', async () => {
+  it('saves days to plan, repeat gap, brew time and dose within their limits', async () => {
     await ready();
     const plan = region('Planning');
     const days = within(plan).getByRole('spinbutton', { name: 'Days to plan' });
@@ -79,9 +76,6 @@ describe('Settings', () => {
     expect(days.getAttribute('aria-valuemax')).toBe('14');
     fireEvent.change(days, { target: { value: '30' } });
     fireEvent.blur(days);
-    fireEvent.keyDown(within(plan).getByRole('spinbutton', { name: 'Coffees in rotation' }), {
-      key: 'ArrowDown',
-    });
     fireEvent.keyDown(
       within(plan).getByRole('spinbutton', { name: 'Cups before a coffee repeats' }),
       {
@@ -98,12 +92,31 @@ describe('Settings', () => {
     await waitFor(async () =>
       expect(await settingsRow()).toMatchObject({
         planDays: 14,
-        maxBagsInRotation: 5,
         noRepeatGap: 2,
         defaultBrewMinutes: 11,
         defaultDoseGrams: 15.5,
       }),
     );
+  });
+
+  it('changes the usual method, and makes room for one that takes longer', async () => {
+    await h.commands.updateSettings({ defaultBrewMinutes: 5 });
+    await ready();
+    const group = await within(region('Brewing')).findByRole('radiogroup', {
+      name: 'Usual method',
+    });
+    fireEvent.click(within(group).getByRole('radio', { name: 'Pour-over, 12 min' }));
+    const pourOver = (await h.db.methods.toArray()).find((m) => m.name === 'Pour-over')!;
+    await waitFor(async () =>
+      expect(await settingsRow()).toMatchObject({
+        defaultMethodId: pourOver.id,
+        defaultBrewMinutes: 12,
+      }),
+    );
+    // A quicker one leaves the time as it is.
+    fireEvent.click(within(group).getByRole('radio', { name: 'AeroPress, 5 min' }));
+    await waitFor(async () => expect((await settingsRow()).defaultMethodId).not.toBe(pourOver.id));
+    expect((await settingsRow()).defaultBrewMinutes).toBe(12);
   });
 
   it('maps the variety slider to 0 to 1', async () => {

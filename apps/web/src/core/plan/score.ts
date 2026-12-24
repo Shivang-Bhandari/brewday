@@ -8,12 +8,19 @@
 import { addDays, diffDays } from '../../contracts';
 import type { Bag, BrewMethod, DayPlan, Id, ISODate, PlanInput, Settings } from '../../contracts';
 import { dayWeight } from '../days';
-import { ageDays, effectiveRoastDate, freshnessFactor } from '../freshness';
+import { ageDays, ageOn, effectiveRoastDate, freshnessFactor } from '../freshness';
+import { HEAVY_DAY_WEIGHT } from './reasons';
 
 /** Score lost for each dose that will go stale [Guessing]. */
 export const WASTE_PENALTY = 0.5;
 /** Variety penalty for two slots holding the same bag within noRepeatGap slots [Guessing]. */
 export const REPEAT_PENALTY = 1;
+/**
+ * Cost of a repeat within noRepeatGap that another ready bag could have avoided. Settings
+ * promises "how many cups go by before the same coffee can come back", so this is larger than
+ * any single cup's value (at most 2) and is not scaled by the variety slider.
+ */
+export const AVOIDABLE_REPEAT_PENALTY = 3;
 /** Variety penalty for two neighbouring slots sharing a non-empty origin or process [Guessing]. */
 export const NEIGHBOUR_PENALTY = 0.25;
 /** prefer() for the favourite and for the lowest-ranked bag; linear in between. */
@@ -80,6 +87,11 @@ export interface PlanContext {
   bags: BagInfo[];
   /** value[bag][slot] = (1 + dayWeight) x Q, or 0 for a bag that cannot be valued. */
   value: number[][];
+  /**
+   * avoidable[bag][slot]: could a different bag that is ready to drink take this slot?
+   * False for locked slots and for the first cup of a heavy day, which always gets the best bag.
+   */
+  avoidable: boolean[][];
   cupsPerDay: number;
   noRepeatGap: number;
   varietyWeight: number;
@@ -249,6 +261,25 @@ export function buildContext(input: PlanInput): PlanContext {
     slots.map((sl) => (1 + (days[sl.dayIndex]?.weight ?? 0)) * (b.quality[sl.dayIndex] ?? 0)),
   );
 
+  // Ready: rested, and not past the day it has faded by. A bag of unknown age counts as ready,
+  // as it does when it is added.
+  const ready = bags.map((b) =>
+    days.map((d, di) => {
+      if (!b.bag || !b.assignable || (b.methodByDay[di] ?? null) === null) return false;
+      const age = ageOn(b.bag, d.date, today);
+      return age === null || (age >= b.bag.freshness.restDays && age <= b.bag.freshness.fadeEndDay);
+    }),
+  );
+  const lockedDays = new Set(slots.filter((sl) => sl.locked).map((sl) => sl.dayIndex));
+  const avoidable = bags.map((b) =>
+    slots.map((sl) => {
+      if (sl.locked) return false;
+      const heavy = (days[sl.dayIndex]?.weight ?? 0) >= HEAVY_DAY_WEIGHT;
+      if (heavy && sl.slot === 0 && !lockedDays.has(sl.dayIndex)) return false;
+      return bags.some((other) => other.index !== b.index && ready[other.index]?.[sl.dayIndex]);
+    }),
+  );
+
   const windowEnd = days.length > 0 ? (days[days.length - 1]?.date ?? null) : null;
   return {
     input,
@@ -258,6 +289,7 @@ export function buildContext(input: PlanInput): PlanContext {
     slots,
     bags,
     value,
+    avoidable,
     cupsPerDay,
     noRepeatGap: Math.max(0, Math.floor(settings.noRepeatGap)),
     varietyWeight: settings.varietyWeight,
@@ -317,10 +349,27 @@ export function varietyPenalty(ctx: PlanContext, assign: readonly number[]): num
   return penalty;
 }
 
+/** Repeats within noRepeatGap where another ready bag could have taken one of the two cups. */
+export function avoidableRepeats(ctx: PlanContext, assign: readonly number[]): number {
+  let count = 0;
+  const n = ctx.slots.length;
+  for (let i = 0; i < n; i += 1) {
+    const bi = assign[i] ?? EMPTY;
+    if (bi === EMPTY) continue;
+    const row = ctx.avoidable[bi];
+    for (let j = i + 1; j <= i + ctx.noRepeatGap && j < n; j += 1) {
+      if (assign[j] === bi && (row?.[i] || row?.[j])) count += 1;
+    }
+  }
+  return count;
+}
+
 export interface ScoreParts {
   value: number;
   stale: number;
   variety: number;
+  /** Avoidable repeats, counted by avoidableRepeats. */
+  repeats: number;
   total: number;
 }
 
@@ -342,15 +391,21 @@ export function scoreParts(ctx: PlanContext, assign: readonly number[]): ScorePa
   for (const b of ctx.bags)
     stale += staleFromCounts(ctx, b, total[b.index] ?? 0, upToLast[b.index] ?? 0);
   const variety = varietyPenalty(ctx, assign);
+  const repeats = avoidableRepeats(ctx, assign);
   return {
     value,
     stale,
     variety,
-    total: value - WASTE_PENALTY * stale - ctx.varietyWeight * variety,
+    repeats,
+    total:
+      value -
+      WASTE_PENALTY * stale -
+      ctx.varietyWeight * variety -
+      AVOIDABLE_REPEAT_PENALTY * repeats,
   };
 }
 
-/** Total score of an assignment: slot values minus waste minus variety (brief 2.5). */
+/** Total score: slot values minus waste, variety and avoidable repeats (brief 2.5). */
 export function scoreAssignment(ctx: PlanContext, assign: readonly number[]): number {
   return scoreParts(ctx, assign).total;
 }

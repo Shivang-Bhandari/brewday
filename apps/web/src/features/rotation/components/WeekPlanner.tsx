@@ -1,16 +1,18 @@
 /*
- * The week planner: one row per day from today (settings.planDays). Each row sets how busy
- * the day is, whether it is important, and the minutes there are to brew; every change is
- * saved at once (no Save button). Under the controls, each planned cup with its reason
- * and a lock button. Days the person never set look lighter and say "Default".
+ * The week planner: one row per day from today (settings.planDays). A row shows what is
+ * planned: how the day is set in one line, then each cup with its reason and a lock button,
+ * so the whole week can be read at a glance. "Change" opens the day's controls (how busy it
+ * is, whether it is important, the minutes there are to brew); every change is saved at once
+ * (no Save button). Days the person never set look lighter and say "Default".
  */
+import { Button } from '@brewday/ui/components/button';
 import { IconButton } from '@brewday/ui/components/icon-button';
-import { AlertIcon } from '@brewday/ui/components/icons';
+import { AlertIcon, ChevronDownIcon, ChevronUpIcon } from '@brewday/ui/components/icons';
 import { NumberField } from '@brewday/ui/components/number-field';
 import { busynessOptions, Segmented } from '@brewday/ui/components/segmented';
 import { Toggle } from '@brewday/ui/components/toggle';
 import { cn } from '@brewday/ui/lib/utils';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import type {
   Assignment,
@@ -24,6 +26,7 @@ import type {
 import { LockIcon } from './LockIcon';
 import {
   dayLabel,
+  daySummary,
   noTimeText,
   NOT_PLANNED_TEXT,
   RUNS_OUT_TEXT,
@@ -40,6 +43,8 @@ export interface WeekPlannerProps {
   methods: ReadonlyMap<Id, BrewMethod>;
   warnings: readonly PlanWarning[];
   cupsPerDay: number;
+  /** A day whose controls start open, such as today when Today's "Change today" was used. */
+  openDate?: ISODate;
   onDayChange: (date: ISODate, patch: DayPatch) => void;
   onLockChange: (date: ISODate, slot: number, locked: boolean) => void;
 }
@@ -55,6 +60,7 @@ export function WeekPlanner({
   methods,
   warnings,
   cupsPerDay,
+  openDate,
   onDayChange,
   onLockChange,
 }: WeekPlannerProps) {
@@ -77,6 +83,7 @@ export function WeekPlanner({
             methods={methods}
             warnings={warnings}
             cupsPerDay={cupsPerDay}
+            startOpen={day.date === openDate}
             onDayChange={onDayChange}
             onLockChange={onLockChange}
           />
@@ -86,8 +93,9 @@ export function WeekPlanner({
   );
 }
 
-interface DayRowProps extends Omit<WeekPlannerProps, 'days' | 'assignments'> {
+interface DayRowProps extends Omit<WeekPlannerProps, 'days' | 'assignments' | 'openDate'> {
   day: DayPlan;
+  startOpen: boolean;
   assignments: readonly Assignment[];
 }
 
@@ -98,10 +106,13 @@ function DayRow({
   methods,
   warnings,
   cupsPerDay,
+  startOpen,
   onDayChange,
   onLockChange,
 }: DayRowProps) {
   const headingId = useId();
+  const controlsId = useId();
+  const [open, setOpen] = useState(startOpen);
   const weekday = weekdayOf(day.date);
   const manual = day.source === 'manual';
   const slots = Array.from({ length: cupsPerDay }, (_, slot) => slot);
@@ -117,38 +128,58 @@ function DayRow({
           manual ? 'border-border bg-surface' : 'border-dashed border-border bg-transparent',
         )}
       >
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 id={headingId} className="text-headline text-text">
-            {dayLabel(day.date)}
-          </h3>
-          <span className="text-footnote text-text-muted">{manual ? 'Set by you' : 'Default'}</span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 id={headingId} className="text-headline text-text">
+              {dayLabel(day.date)}
+            </h3>
+            <p className="text-footnote text-text-muted">
+              {daySummary(day)} · <span>{manual ? 'Set by you' : 'Default'}</span>
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            aria-expanded={open}
+            aria-controls={controlsId}
+            aria-label={`Change ${weekday}`}
+            icon={open ? <ChevronUpIcon size={18} /> : <ChevronDownIcon size={18} />}
+            onClick={() => setOpen((o) => !o)}
+          >
+            Change
+          </Button>
         </div>
 
-        <Segmented
-          label={`How busy is ${weekday}?`}
-          hideLabel
-          options={busynessOptions}
-          value={`${day.busyness}` as const}
-          onValueChange={(value) =>
-            onDayChange(day.date, { busyness: Number(value) as DayPlan['busyness'] })
-          }
-        />
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <Toggle
-            label="Important day"
-            checked={day.important}
-            onCheckedChange={(important) => onDayChange(day.date, { important })}
-            className="min-w-40 flex-1"
-          />
-          <NumberField
-            label="Brew time"
-            unit="min"
-            unitLabel="minutes"
-            min={MIN_BREW_MINUTES}
-            max={MAX_BREW_MINUTES}
-            value={day.brewMinutes}
-            onValueChange={(brewMinutes) => onDayChange(day.date, { brewMinutes })}
-          />
+        <div id={controlsId} hidden={!open} className="flex flex-col gap-3 [&[hidden]]:hidden">
+          {open ? (
+            <>
+              <Segmented
+                label={`How busy is ${weekday}?`}
+                hideLabel
+                options={busynessOptions}
+                value={`${day.busyness}` as const}
+                onValueChange={(value) =>
+                  onDayChange(day.date, { busyness: Number(value) as DayPlan['busyness'] })
+                }
+              />
+              <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <Toggle
+                  label="Important day"
+                  checked={day.important}
+                  onCheckedChange={(important) => onDayChange(day.date, { important })}
+                  className="min-w-40 flex-1"
+                />
+                <NumberField
+                  label="Brew time"
+                  unit="min"
+                  unitLabel="minutes"
+                  min={MIN_BREW_MINUTES}
+                  max={MAX_BREW_MINUTES}
+                  value={day.brewMinutes}
+                  onValueChange={(brewMinutes) => onDayChange(day.date, { brewMinutes })}
+                />
+              </div>
+            </>
+          ) : null}
         </div>
 
         <ul className="flex flex-col gap-2 border-t border-border pt-3">

@@ -33,6 +33,14 @@ async function findDay(name: string) {
   return screen.findByRole('group', { name });
 }
 
+/** Opens a day's controls, as "Change" does. */
+async function openDay(name: string) {
+  const row = await findDay(name);
+  const change = within(row).getByRole('button', { name: `Change ${name.split(' ')[0]}` });
+  if (change.getAttribute('aria-expanded') === 'false') fireEvent.click(change);
+  return row;
+}
+
 function rotationNames() {
   const list = screen.getByRole('list', { name: 'Your coffees' });
   return within(list)
@@ -166,6 +174,13 @@ describe('week planner', () => {
       'Sunday 20 Dec',
     ]);
     const thursday = day('Thursday 17 Dec');
+    // Closed: the day in one line, no controls.
+    expect(within(thursday).getByText(/^Normal day, 10 min to brew/)).toBeTruthy();
+    expect(within(thursday).queryByRole('radiogroup')).toBeNull();
+    const change = within(thursday).getByRole('button', { name: 'Change Thursday' });
+    expect(change.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(change);
+    expect(change.getAttribute('aria-expanded')).toBe('true');
     expect(
       within(thursday).getByRole('radiogroup', { name: 'How busy is Thursday?' }),
     ).toBeTruthy();
@@ -182,7 +197,7 @@ describe('week planner', () => {
     expect(within(thursday).getByText('Default')).toBeTruthy();
     // Each day shows its planned bag, method and the planner's reason.
     await waitFor(() => expect(thursday.textContent).toContain('AeroPress'));
-    expect(thursday.textContent).toMatch(/in its best days|at its best now/);
+    expect(thursday.textContent).toMatch(/In its best days|At its best now/);
     expect(within(thursday).getByRole('button', { name: /^Keep .+ for Thursday$/ })).toBeTruthy();
   });
 
@@ -194,6 +209,7 @@ describe('week planner', () => {
     await waitFor(() => expect(thursday.textContent).toContain(SECOND));
     expect(thursday.textContent).not.toContain(FAVOURITE);
 
+    await openDay('Thursday 17 Dec');
     fireEvent.click(within(thursday).getByRole('radio', { name: '5, very heavy' }));
     await waitFor(() =>
       expect(
@@ -225,6 +241,7 @@ describe('week planner', () => {
     renderPlan(h.deps);
     const friday = await findDay('Friday 18 Dec');
     await waitFor(() => expect(friday.textContent).toContain('AeroPress'));
+    await openDay('Friday 18 Dec');
     const minutes = within(friday).getByRole('spinbutton', { name: 'Brew time' });
     fireEvent.change(minutes, { target: { value: '4' } });
     fireEvent.blur(minutes);
@@ -262,6 +279,7 @@ describe('week planner', () => {
     ).toBe('true');
 
     // Unlocked, a heavy Thursday gets the favourite (test above); locked, it keeps its bag.
+    await openDay('Thursday 17 Dec');
     fireEvent.click(within(day('Thursday 17 Dec')).getByRole('radio', { name: '5, very heavy' }));
     await waitFor(() => expect(day('Thursday 17 Dec').dataset.source).toBe('manual'));
     fireEvent.click(within(day('Thursday 17 Dec')).getByRole('switch', { name: 'Important day' }));
@@ -330,7 +348,7 @@ describe('week planner', () => {
       },
     };
     renderPlan(failing);
-    const monday = await findDay('Monday 14 Dec');
+    const monday = await openDay('Monday 14 Dec');
     fireEvent.click(within(monday).getByRole('switch', { name: 'Important day' }));
     const message = await screen.findByText(SAVE_FAILED_TEXT);
     expect(message.closest('[role="status"]')?.textContent).toBe(`Warning: ${SAVE_FAILED_TEXT}`);
@@ -345,6 +363,8 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
     await findDay('Sunday 20 Dec');
     await screen.findByRole('list', { name: 'Your coffees' });
     await waitFor(() => expect(day('Sunday 20 Dec').textContent).toContain('AeroPress'));
+    await openDay('Monday 14 Dec');
+    await openDay('Sunday 20 Dec');
 
     for (const role of ['button', 'link', 'radio', 'switch', 'spinbutton', 'radiogroup'] as const) {
       const all = screen.getAllByRole(role);
@@ -355,14 +375,14 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
       'Schedule',
     ]);
     expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual([
-      'Your coffees',
       'This week',
+      'Your coffees',
     ]);
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7);
-    // Seven radio groups of five, one switch and one minutes field per day.
-    expect(screen.getAllByRole('radio')).toHaveLength(35);
-    expect(screen.getAllByRole('switch')).toHaveLength(7);
-    expect(screen.getAllByRole('spinbutton')).toHaveLength(7);
+    // One radio group of five, one switch and one minutes field in each of the two open days.
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(screen.getAllByRole('switch')).toHaveLength(2);
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
 
     const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -377,7 +397,7 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
     const h = makeHarness();
     await threeBags(h);
     renderPlan(h.deps);
-    const monday = await findDay('Monday 14 Dec');
+    const monday = await openDay('Monday 14 Dec');
     const normal = within(monday).getByRole('radio', { name: '3, normal' });
     act(() => normal.focus());
     fireEvent.keyDown(normal, { key: 'ArrowRight', code: 'ArrowRight' });
@@ -405,6 +425,28 @@ describe('accessibility (jsdom checks; axe needs a browser)', () => {
         .getByRole('radio', { name: '4, heavy' })
         .getAttribute('aria-checked'),
     ).toBe('true');
+  });
+});
+
+describe('links into the screen', () => {
+  it("/plan#today opens today's controls and leaves the other days closed", async () => {
+    const h = makeHarness();
+    await threeBags(h);
+    renderPlan(h.deps, '/plan#today');
+    const monday = await findDay('Monday 14 Dec');
+    expect(within(monday).getByRole('radiogroup', { name: 'How busy is Monday?' })).toBeTruthy();
+    expect(within(day('Tuesday 15 Dec')).queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('/plan#rank starts in reorder mode with focus on its instructions', async () => {
+    const h = makeHarness();
+    await threeBags(h);
+    renderPlan(h.deps, '/plan#rank');
+    const list = await screen.findByRole('list', { name: 'Your coffees, favourite first' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(document.activeElement).toBe(screen.getByText(/Put your favourite first/));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(rotationNames()).toEqual([FAVOURITE, SECOND, THIRD]));
   });
 });
 

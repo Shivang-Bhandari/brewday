@@ -94,8 +94,13 @@ describe('tabs and feature routes', () => {
     expect(
       within(nav).getByRole('link', { name: 'Today' }).getAttribute('aria-current'),
     ).toBeNull();
-    // Focus moves to the new screen for screen reader users.
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('MAIN'));
+    // Focus moves to the new screen's title for screen reader users, once its code has loaded.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+    );
+    expect(document.activeElement?.textContent).toBe('Schedule');
+    // The page has a name of its own (WCAG 2.4.2).
+    expect(document.title).toBe('Schedule · Brewday');
   });
 
   it('shows a not-found page for unknown paths', async () => {

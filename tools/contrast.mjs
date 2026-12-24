@@ -73,6 +73,8 @@ const PAIRS = [
   ['--danger', '--surface', 4.5, 'error text'],
   ['--success', '--surface', 4.5, '"Brewed" text'],
   ['--focus', '--bg', 3, 'focus ring (non-text)'],
+  ['--control', '--surface', 3, 'field edge (non-text)'],
+  ['--control', '--bg', 3, 'field edge on page (non-text)'],
 ];
 
 let failures = 0;

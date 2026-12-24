@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
 import { Card } from '@brewday/ui/components/card';
+import { ChipGroup } from '@brewday/ui/components/chip-group';
 import { ChevronRightIcon, PlusIcon } from '@brewday/ui/components/icons';
 import { ListGroup, ListRow } from '@brewday/ui/components/list-row';
 import { Loaded } from '@brewday/ui/components/loaded';
@@ -57,7 +58,7 @@ export function SettingsScreen() {
           </Banner>
         ) : null}
         <Loaded value={settings} fallback={<Loading label="Loading settings" />}>
-          {(s) => <PlanSettings settings={s} save={save} />}
+          {(s) => <PlanSettings settings={s} methods={methods ?? []} save={save} />}
         </Loaded>
         <Section title="Brew methods">
           <Loaded value={methods} fallback={<Loading label="Loading brew methods" />}>
@@ -79,11 +80,17 @@ export function SettingsScreen() {
   );
 }
 
+function byName(methods: readonly BrewMethod[]): BrewMethod[] {
+  return [...methods].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function PlanSettings({
   settings,
+  methods,
   save,
 }: {
   settings: Settings;
+  methods: BrewMethod[];
   save: (patch: Partial<Omit<Settings, 'id' | 'createdAt' | 'updatedAt'>>) => void;
 }) {
   return (
@@ -104,16 +111,8 @@ function PlanSettings({
           onValueChange={(v) => save({ cupsPerDay: Number(v) })}
         />
         <NumberField
-          label="Coffees in rotation"
-          description="The most bags the plan uses at once."
-          value={settings.maxBagsInRotation}
-          min={1}
-          max={20}
-          onValueChange={(maxBagsInRotation) => save({ maxBagsInRotation })}
-        />
-        <NumberField
           label="Cups before a coffee repeats"
-          description="How many cups go by before the same coffee can come back."
+          description="How many cups go by before the same coffee can come back. Heavy days still get your best, and a coffee repeats when nothing else is ready."
           value={settings.noRepeatGap}
           min={0}
           max={14}
@@ -126,6 +125,30 @@ function PlanSettings({
         />
       </Section>
       <Section title="Brewing">
+        {methods.length > 0 ? (
+          <div>
+            <ChipGroup
+              label="Usual method"
+              options={byName(methods).map((m) => ({
+                value: m.id,
+                label: `${m.name}, ${m.minutes} min`,
+              }))}
+              value={settings.defaultMethodId}
+              onValueChange={(id) => {
+                const minutes = methods.find((m) => m.id === id)?.minutes ?? 0;
+                // A usual method that does not fit the usual time would never be picked.
+                save({
+                  defaultMethodId: id,
+                  defaultBrewMinutes: Math.max(settings.defaultBrewMinutes, minutes),
+                });
+              }}
+            />
+            <p className="mt-1.5 text-footnote text-text-muted">
+              Used whenever it fits the day and the coffee. The usual brew time goes up if it needs
+              longer.
+            </p>
+          </div>
+        ) : null}
         <NumberField
           label="Usual brew time"
           description="Used for days you have not planned yourself."
@@ -157,7 +180,7 @@ function Methods({ methods }: { methods: BrewMethod[] }) {
   const [editing, setEditing] = useState<BrewMethod | null>(null);
   const [open, setOpen] = useState(false);
   const { run } = useSaver();
-  const sorted = [...methods].sort((a, b) => a.name.localeCompare(b.name));
+  const sorted = byName(methods);
   const openFor = (method: BrewMethod | null) => {
     setEditing(method);
     setOpen(true);
@@ -222,8 +245,8 @@ function ExportData() {
   return (
     <div>
       <p className="text-subhead text-text-muted">
-        Your coffees and plans are kept only on this device. A saved copy means you still have them
-        if the phone is lost or the browser clears its data.
+        Your coffees and plans are kept only on this device. This saves a copy as a file. Brewday
+        cannot load that file back in yet, so keep it as a record.
       </p>
       <Button
         variant="secondary"

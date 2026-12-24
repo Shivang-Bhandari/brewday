@@ -26,6 +26,7 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-border: var(--border);
+  --color-control: var(--control);
   --color-focus: var(--focus);
   --color-action: var(--action);
   --color-action-text: var(--action-text);
@@ -55,35 +56,37 @@
   --font-sans: var(--font-ui);
   --font-display: var(--font-display-family);
 
-  /* Type scale from design system v0.3 (size / line height, in pt = CSS px). */
+  /* Type scale from design system v0.3 (size / line height, in pt = CSS px at the default
+     text size). In rem, so text follows the text size set in the browser or phone; the html
+     element is 17px (106.25%) by default, so N/17 rem is N px. */
   --text-*: initial;
-  --text-display-xl: 34px;
-  --text-display-xl--line-height: 41px;
+  --text-display-xl: calc(34rem / 17);
+  --text-display-xl--line-height: calc(41rem / 17);
   --text-display-xl--font-weight: 600;
-  --text-display-l: 28px;
-  --text-display-l--line-height: 34px;
+  --text-display-l: calc(28rem / 17);
+  --text-display-l--line-height: calc(34rem / 17);
   --text-display-l--font-weight: 600;
-  --text-display-m: 22px;
-  --text-display-m--line-height: 28px;
+  --text-display-m: calc(22rem / 17);
+  --text-display-m--line-height: calc(28rem / 17);
   --text-display-m--font-weight: 600;
-  --text-title-s: 20px;
-  --text-title-s--line-height: 25px;
+  --text-title-s: calc(20rem / 17);
+  --text-title-s--line-height: calc(25rem / 17);
   --text-title-s--font-weight: 600;
-  --text-headline: 17px;
-  --text-headline--line-height: 22px;
+  --text-headline: calc(17rem / 17);
+  --text-headline--line-height: calc(22rem / 17);
   --text-headline--font-weight: 600;
-  --text-body: 17px;
-  --text-body--line-height: 22px;
-  --text-callout: 16px;
-  --text-callout--line-height: 21px;
-  --text-subhead: 15px;
-  --text-subhead--line-height: 20px;
-  --text-footnote: 13px;
-  --text-footnote--line-height: 18px;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-caption-2: 11px;
-  --text-caption-2--line-height: 13px;
+  --text-body: calc(17rem / 17);
+  --text-body--line-height: calc(22rem / 17);
+  --text-callout: calc(16rem / 17);
+  --text-callout--line-height: calc(21rem / 17);
+  --text-subhead: calc(15rem / 17);
+  --text-subhead--line-height: calc(20rem / 17);
+  --text-footnote: calc(13rem / 17);
+  --text-footnote--line-height: calc(18rem / 17);
+  --text-caption: calc(12rem / 17);
+  --text-caption--line-height: calc(16rem / 17);
+  --text-caption-2: calc(11rem / 17);
+  --text-caption-2--line-height: calc(13rem / 17);
 }
 
 /*
@@ -239,8 +242,8 @@
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-ui);
-    font-size: 17px;
-    line-height: 22px;
+    font-size: 106.25%; /* 17px at the default setting; follows a larger one */
+    line-height: calc(22rem / 17);
     -webkit-font-smoothing: antialiased;
     text-size-adjust: 100%;
   }

@@ -10,6 +10,8 @@ export interface StockRow {
   bag: Bag;
   /** Undefined for finished bags. */
   dosesLeft?: number;
+  /** Age in days today, or null when the roast date is unknown. Undefined for finished bags. */
+  ageDays?: number | null;
   /** Doses that may go stale, from the latest plan's will_go_stale warning. */
   dosesWasted?: number;
   /** When a finished bag was finished, from its last `finished` log entry. */
@@ -31,7 +33,7 @@ export function groupStock(
   warnings: readonly PlanWarning[],
   log: readonly LogEntry[],
 ): StockList {
-  const doses = new Map(states.map((s) => [s.bag.id, s.dosesLeft]));
+  const live = new Map(states.map((s) => [s.bag.id, s]));
   const stale = new Map<string, number>();
   for (const w of warnings) if (w.type === 'will_go_stale') stale.set(w.bagId, w.dosesWasted);
   const finishedAt = new Map<string, ISODateTime>();
@@ -44,8 +46,11 @@ export function groupStock(
 
   const row = (bag: Bag): StockRow => {
     const r: StockRow = { bag };
-    const d = doses.get(bag.id);
-    if (d !== undefined) r.dosesLeft = d;
+    const s = live.get(bag.id);
+    if (s) {
+      r.dosesLeft = s.dosesLeft;
+      r.ageDays = s.ageDays;
+    }
     const w = stale.get(bag.id);
     if (w !== undefined) r.dosesWasted = w;
     const f = finishedAt.get(bag.id);
@@ -54,7 +59,7 @@ export function groupStock(
   };
 
   const byRank = (a: Bag, b: Bag) => a.rank - b.rank || a.name.localeCompare(b.name);
-  const live = bags.filter((b) => b.status !== 'finished').sort(byRank);
+  const unfinished = bags.filter((b) => b.status !== 'finished').sort(byRank);
   const done = bags
     .filter((b) => b.status === 'finished')
     .map(row)
@@ -63,8 +68,8 @@ export function groupStock(
   return {
     total: bags.length,
     regionsBrewed: regionStamps(bags, brewedCups(log, [])).length,
-    active: live.filter((b) => b.storage !== 'frozen').map(row),
-    frozen: live.filter((b) => b.storage === 'frozen').map(row),
+    active: unfinished.filter((b) => b.storage !== 'frozen').map(row),
+    frozen: unfinished.filter((b) => b.storage === 'frozen').map(row),
     finished: done,
   };
 }

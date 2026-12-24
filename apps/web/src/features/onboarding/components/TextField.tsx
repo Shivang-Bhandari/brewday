@@ -54,7 +54,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         aria-describedby={description ? descriptionId : undefined}
         onChange={(e) => onValueChange(e.target.value)}
         className={cn(
-          'min-h-11 w-full rounded-md border border-border bg-surface px-3 text-body text-text',
+          'min-h-11 w-full rounded-md border border-control bg-surface px-3 text-body text-text',
           'disabled:opacity-50',
         )}
       />

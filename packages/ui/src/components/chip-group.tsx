@@ -65,7 +65,7 @@ export function ChipGroup<T extends string = string>({
             className={cn(
               'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm border px-3.5 text-subhead',
               'transition-colors duration-150 disabled:cursor-default disabled:opacity-50',
-              'border-text-muted/40 bg-surface text-text',
+              'border-control bg-surface text-text',
               'data-[state=checked]:border-accent data-[state=checked]:bg-accent',
               'data-[state=checked]:font-semibold data-[state=checked]:text-accent-text',
             )}

@@ -47,7 +47,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         className={cn(
           'min-h-11 w-full rounded-md border bg-surface px-3 text-body text-text',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-          error ? 'border-2 border-danger' : 'border-border',
+          error ? 'border-2 border-danger' : 'border-control',
         )}
         {...rest}
       />

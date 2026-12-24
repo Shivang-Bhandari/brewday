@@ -3,10 +3,11 @@
  * resting, Frozen, and Finished (collapsed by default). Each row opens the bag.
  */
 import { useId, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { Button } from '@brewday/ui/components/button';
 import { EmptyState } from '@brewday/ui/components/empty-state';
+import { freshnessText } from '@brewday/ui/components/freshness-bar';
 import {
   AlertIcon,
   BeanIcon,
@@ -31,6 +32,22 @@ export function StockScreen() {
   const list = useStockList();
   const [adding, setAdding] = useState(false);
   const toast = useToast();
+  const navigate = useNavigate();
+
+  // A new coffee joins at the bottom of the ranking, and the ranking decides what a heavy day
+  // gets, so say so and offer the way to move it. The ranking is always there on Schedule too.
+  const added = (name: string) => {
+    const others = list ? list.active.length + list.frozen.length : 0;
+    if (others === 0) toast.show({ message: `${name} added.` });
+    else {
+      toast.show({
+        message: `${name} added, ranked last.`,
+        actionLabel: 'Rank it',
+        actionAltText: 'Rank it under Your coffees on Schedule',
+        onAction: () => void navigate('/plan#rank'),
+      });
+    }
+  };
 
   const addButton = (variant: 'primary' | 'secondary') => (
     <Button variant={variant} icon={<PlusIcon size={20} />} onClick={() => setAdding(true)}>
@@ -81,17 +98,13 @@ export function StockScreen() {
           )
         }
       </Loaded>
-      <AddBagSheet
-        open={adding}
-        onOpenChange={setAdding}
-        onAdded={(bag) => toast.show({ message: `${bag.name} added.` })}
-      />
+      <AddBagSheet open={adding} onOpenChange={setAdding} onAdded={(bag) => added(bag.name)} />
     </>
   );
 }
 
 function BagRow({ row }: { row: StockRow }) {
-  const { bag, dosesLeft, dosesWasted, finishedAt } = row;
+  const { bag, ageDays, dosesLeft, dosesWasted, finishedAt } = row;
   const finished = bag.status === 'finished';
   const details = [
     bag.roaster,
@@ -110,6 +123,11 @@ function BagRow({ row }: { row: StockRow }) {
       subtitle={
         <span className="block whitespace-normal">
           {details}
+          {!finished && ageDays !== undefined ? (
+            <span className="block">
+              {freshnessText({ ...bag.freshness, ageDays, frozen: bag.storage === 'frozen' })}
+            </span>
+          ) : null}
           {dosesWasted !== undefined && dosesWasted > 0 ? (
             <span className="mt-0.5 flex items-start gap-1 text-text">
               <AlertIcon size={16} className="mt-0.5 shrink-0 text-danger" />

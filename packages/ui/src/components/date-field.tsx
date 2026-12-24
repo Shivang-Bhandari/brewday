@@ -85,7 +85,7 @@ export function DateField({
         className={cn(
           'min-h-11 w-full rounded-md border bg-surface px-3 text-body text-text',
           'disabled:opacity-50 [color-scheme:inherit]',
-          error ? 'border-danger border-2' : 'border-border',
+          error ? 'border-danger border-2' : 'border-control',
         )}
       />
       {description ? (

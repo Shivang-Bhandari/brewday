@@ -54,6 +54,7 @@ test('add a coffee, open it, and every state has no axe violations', async ({ pa
   await expect(sheet).toBeVisible();
   await expectNoAxeViolations(page);
   await sheet.getByLabel('Name').fill('Kenya AA');
+  await sheet.getByRole('button', { name: 'Pick a rough age instead' }).click();
   await sheet.getByRole('radio', { name: 'Two weeks' }).click();
   await sheet.getByRole('button', { name: 'Save coffee' }).click();
   await expect(sheet).toBeHidden();
