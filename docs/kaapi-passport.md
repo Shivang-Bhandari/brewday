@@ -11,6 +11,15 @@ the hardest days. Opened from the Beans tab (`/passport`, `/passport/:regionId`)
 - **Crop year** is the first year of the October to September season: `harvestYear: 2025` is the 2025/26 crop.
 - **`region: 'elsewhere'`** means grown outside India, or a blend. It earns no stamp and is not asked about again.
 
+## Sample coffees
+
+Until there is a real stamp, the passport opens on made-up coffees, labelled as samples on the
+page, on every stamp and on every row (owner, 24 December 2026: "Publish passport with dummy data
+for now"). A button switches between the samples and the person's own passport; the two are never
+mixed. The samples live only in `features/passport/samples.ts` and are never written to the
+database, so they stay out of the stock, the brew log, the plan and the export. Set `SAMPLES_ON`
+to `false` there to take them out.
+
 ## Contract change
 
 Three optional fields on `Bag` in `contracts/types.ts`: `region`, `estate`, `harvestYear`, plus

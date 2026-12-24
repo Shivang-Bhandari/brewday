@@ -8,8 +8,8 @@ import { Link, useParams } from 'react-router';
 import { Button } from '@brewday/ui/components/button';
 import { Card } from '@brewday/ui/components/card';
 import { EmptyState } from '@brewday/ui/components/empty-state';
-import { ChevronRightIcon, PassportIcon } from '@brewday/ui/components/icons';
-import { ListGroup, ListRow } from '@brewday/ui/components/list-row';
+import { PassportIcon } from '@brewday/ui/components/icons';
+import { ListGroup } from '@brewday/ui/components/list-row';
 import { Loaded } from '@brewday/ui/components/loaded';
 import { PageHeader } from '@brewday/ui/components/page-header';
 import { Loading } from '@brewday/ui/components/skeleton';
@@ -22,17 +22,19 @@ import {
   regionStamps,
   type CoffeeRegion,
 } from '../../../core';
+import { BagLinkRow } from '../components/BagLinkRow';
+import { SampleNotice } from '../components/SampleNotice';
 import { Stamp } from '../components/Stamp';
 import { plural } from '../components/words';
-import { usePassport, type PassportData } from '../hooks/usePassport';
+import { usePassportView, type PassportView } from '../hooks/usePassportView';
 
 export function RegionScreen() {
   const { regionId } = useParams();
-  const data = usePassport();
+  const { view, search } = usePassportView();
   const region = COFFEE_REGIONS.find((r) => r.id === regionId);
   const back = (
     <Button asChild variant="quiet">
-      <Link to="/passport">Passport</Link>
+      <Link to={{ pathname: '/passport', search }}>Passport</Link>
     </Button>
   );
   if (!region) {
@@ -54,8 +56,8 @@ export function RegionScreen() {
   return (
     <>
       <PageHeader title={region.name} eyebrow={region.place} action={back} />
-      <Loaded value={data} fallback={<Loading label="Loading this region" />}>
-        {(d) => <Region region={region} data={d} />}
+      <Loaded value={view} fallback={<Loading label="Loading this region" />}>
+        {(v) => <Region region={region} view={v} />}
       </Loaded>
     </>
   );
@@ -70,7 +72,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Region({ region, data }: { region: CoffeeRegion; data: PassportData }) {
+function Region({ region, view }: { region: CoffeeRegion; view: PassportView }) {
+  const { data, sample, toggle } = view;
   const stamp = regionStamps(data.bags, data.cups).find((s) => s.region === region.id);
   const bags = data.bags.filter((b) => b.region === region.id);
   const cupsOf = (bagId: string) => data.cups.filter((c) => c.bagId === bagId);
@@ -81,9 +84,10 @@ function Region({ region, data }: { region: CoffeeRegion; data: PassportData }) 
 
   return (
     <div className="flex flex-col gap-6 pb-6">
+      {toggle ? <SampleNotice sample={sample} onToggle={toggle} /> : null}
       {stamp ? (
         <div className="px-8 py-2">
-          <Stamp stamp={stamp} className="mx-auto max-w-64" />
+          <Stamp stamp={stamp} sample={sample} className="mx-auto max-w-64" />
         </div>
       ) : (
         <Card>
@@ -96,7 +100,7 @@ function Region({ region, data }: { region: CoffeeRegion; data: PassportData }) 
       )}
 
       {bags.length > 0 ? (
-        <ListGroup label="Your coffees from here">
+        <ListGroup label={sample ? 'Sample coffees from here' : 'Your coffees from here'}>
           {bags.map((bag) => {
             const cups = cupsOf(bag.id);
             const hard = cups.filter((c) => c.hard).length;
@@ -109,15 +113,13 @@ function Region({ region, data }: { region: CoffeeRegion; data: PassportData }) 
               .filter(Boolean)
               .join(' · ');
             return (
-              <ListRow
+              <BagLinkRow
                 key={bag.id}
-                asChild
+                bagId={bag.id}
+                sample={sample}
                 title={bag.name}
-                subtitle={<span className="block whitespace-normal">{details}</span>}
-                trailing={<ChevronRightIcon size={18} />}
-              >
-                <Link to={`/stock/${bag.id}`} />
-              </ListRow>
+                subtitle={details}
+              />
             );
           })}
         </ListGroup>

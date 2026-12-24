@@ -32,10 +32,12 @@ export interface StampProps {
   stamp: RegionStamp;
   /** What the cups are counted over, such as "on hard days". */
   cupsNote?: string;
+  /** Prints "Sample" on the stamp, for made-up coffees. */
+  sample?: boolean;
   className?: string;
 }
 
-export function Stamp({ stamp, cupsNote, className }: StampProps) {
+export function Stamp({ stamp, cupsNote, sample = false, className }: StampProps) {
   const { name } = regionById(stamp.region);
   const index = COFFEE_REGIONS.findIndex((r) => r.id === stamp.region);
   return (
@@ -53,6 +55,7 @@ export function Stamp({ stamp, cupsNote, className }: StampProps) {
           SHAPE[stamp.region],
         )}
       >
+        {sample ? <span className="text-caption">Sample</span> : null}
         <span className="text-footnote font-bold tracking-wide uppercase">{name}</span>
         <span className="text-footnote">{cropText(stamp.harvestYears)}</span>
         <span className="text-caption text-text-muted">

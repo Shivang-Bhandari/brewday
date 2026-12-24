@@ -47,7 +47,7 @@ function pins(container: HTMLElement) {
 
 describe('Kaapi passport', () => {
   it('starts empty and lists every region to brew', async () => {
-    const { container } = renderPassport(h);
+    const { container } = renderPassport(h, '/passport?show=mine');
     expect(await screen.findByText('0 of 14 regions brewed.')).toBeTruthy();
     expect(screen.getByText(/No stamps yet/)).toBeTruthy();
     const list = screen.getByRole('list', { name: 'Still to brew' });
@@ -97,7 +97,7 @@ describe('Kaapi passport', () => {
     const bag = await h.commands.addBag({ name: 'Araku' });
     await h.commands.updateBag(bag.id, { region: 'araku' });
     const brew = await h.commands.logBrewed('2026-12-14', 0, bag.id);
-    renderPassport(h);
+    renderPassport(h, '/passport?show=mine');
     await screen.findByText('1 of 14 regions brewed.');
     await act(() => h.commands.undoBrewed(brew.id));
     expect(await screen.findByText('0 of 14 regions brewed.')).toBeTruthy();
@@ -109,7 +109,7 @@ describe('Kaapi passport', () => {
     const foreign = await h.commands.addBag({ name: 'Kenya AA' });
     await h.commands.updateBag(foreign.id, { region: 'elsewhere' });
     await h.commands.logBrewed('2026-12-14', 0, bag.id);
-    renderPassport(h);
+    renderPassport(h, '/passport?show=mine');
     const section = await screen.findByRole('region', { name: 'Where are these from?' });
     expect(within(section).getByText('Looks like Bababudangiris. Is that right?')).toBeTruthy();
     expect(within(section).queryByText('Kenya AA')).toBeNull();
@@ -147,13 +147,76 @@ describe('one region', () => {
   });
 
   it('says so when a region is not stamped, and when there is no such region', async () => {
-    const { router } = renderPassport(h, '/passport/coorg');
+    const { router } = renderPassport(h, '/passport/coorg?show=mine');
     expect(await screen.findByText(/Not stamped yet. Brew a coffee from here/)).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Estates to look for' }).textContent).toContain(
       'Mooleh Manay',
     );
     await act(() => router.navigate('/passport/atlantis'));
     expect(await screen.findByText('There is no such region in the passport.')).toBeTruthy();
+  });
+});
+
+describe('sample coffees', () => {
+  it('show until there is a real stamp, say so everywhere, and save nothing', async () => {
+    await h.commands.addBag({ name: 'Ratnagiri Estate' });
+    // What the person entered. (The plan itself is redone in the background after addBag.)
+    const saved = async () => [
+      await h.db.bags.toArray(),
+      await h.db.log.toArray(),
+      await h.db.dayPlans.toArray(),
+    ];
+    const before = await saved();
+    const { container, router } = renderPassport(h);
+    expect(await screen.findByText('These are sample coffees.')).toBeTruthy();
+    expect(screen.getByText('5 of 14 regions brewed in the samples.')).toBeTruthy();
+    const stamps = within(screen.getByRole('region', { name: 'Sample stamps' }));
+    for (const link of stamps.getAllByRole('link')) expect(link.textContent).toMatch(/^Sample/);
+    // Real bags, and buttons that save, stay out of the sample view.
+    expect(screen.queryByText('Ratnagiri Estate')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Yes/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Hard days' }));
+    const days = await screen.findByRole('list', { name: 'Hardest sample days' });
+    expect(within(days).getAllByRole('listitem')).toHaveLength(3);
+    // No row leads to the page of a bag that does not exist.
+    expect(container.querySelector('a[href*="sample"]')).toBeNull();
+
+    await act(() => router.navigate('/passport/biligiris'));
+    const list = await screen.findByRole('list', { name: 'Sample coffees from here' });
+    expect(list.textContent).toContain('Attikan Estate');
+    expect(within(list).queryByRole('link')).toBeNull();
+    expect(await saved()).toEqual(before);
+    expect(await (await h.commands.exportAll()).text()).not.toContain('sample-');
+  });
+
+  it('switch to the real passport and back, keep focus, and carry over to a region', async () => {
+    const { router } = renderPassport(h);
+    const button = await screen.findByRole('button', { name: 'Show my passport' });
+    button.focus();
+    fireEvent.click(button);
+    expect(await screen.findByText('0 of 14 regions brewed.')).toBeTruthy();
+    expect(screen.queryByText('These are sample coffees.')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe('Show sample coffees');
+
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Still to brew' })).getByRole('link', {
+        name: /Biligiris/,
+      }),
+    );
+    expect(await screen.findByText(/Not stamped yet/)).toBeTruthy();
+    expect(router.state.location.search).toBe('?show=mine');
+    fireEvent.click(screen.getByRole('button', { name: 'Show sample coffees' }));
+    expect(await screen.findByRole('list', { name: 'Sample coffees from here' })).toBeTruthy();
+  });
+
+  it('give way to the real passport once there is a stamp', async () => {
+    await seed();
+    renderPassport(h);
+    expect(await screen.findByText('2 of 14 regions brewed.')).toBeTruthy();
+    expect(screen.queryByText('These are sample coffees.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show sample coffees' })).toBeTruthy();
   });
 });
 

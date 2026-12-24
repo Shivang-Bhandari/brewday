@@ -21,6 +21,9 @@ test('add an Indian coffee and see it wait for its stamp, with no axe violations
   await expect(sheet).toBeHidden();
 
   await page.getByRole('link', { name: /Kaapi passport/ }).click();
+  await expect(page.getByText('These are sample coffees.')).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Show my passport' }).click();
   await expect(page.getByText('0 of 14 regions brewed.')).toBeVisible();
   await expect(page.getByText(/Attikan Estate is on your shelf/)).toBeVisible();
   await expectNoAxeViolations(page);

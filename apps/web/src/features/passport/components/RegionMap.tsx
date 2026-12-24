@@ -75,9 +75,11 @@ const EAST_LAND = landPath(EAST_COAST, east, 'L-20 200 L-20 -60');
 
 export interface RegionMapProps {
   stamped: ReadonlySet<CoffeeRegionId>;
+  /** The address's query, kept on the links. */
+  search?: string;
 }
 
-export function RegionMap({ stamped }: RegionMapProps) {
+export function RegionMap({ stamped, search = '' }: RegionMapProps) {
   return (
     <div aria-hidden="true" className="mx-auto flex max-w-110 flex-col gap-2">
       <svg
@@ -87,14 +89,26 @@ export function RegionMap({ stamped }: RegionMapProps) {
       >
         <path d={SOUTH_LAND} className="fill-surface stroke-text-muted/50" strokeWidth={1} />
         {SOUTH_PINS.map((pin) => (
-          <MapPin key={pin.id} pin={pin} project={south} stamped={stamped.has(pin.id)} />
+          <MapPin
+            key={pin.id}
+            pin={pin}
+            project={south}
+            stamped={stamped.has(pin.id)}
+            search={search}
+          />
         ))}
       </svg>
       <div className="grid grid-cols-2 gap-2">
         <svg viewBox="0 0 176 88" className="block w-full rounded-md bg-chip/50">
           <path d={EAST_LAND} className="fill-surface stroke-text-muted/50" strokeWidth={1} />
           {EAST_PINS.map((pin) => (
-            <MapPin key={pin.id} pin={pin} project={east} stamped={stamped.has(pin.id)} />
+            <MapPin
+              key={pin.id}
+              pin={pin}
+              project={east}
+              stamped={stamped.has(pin.id)}
+              search={search}
+            />
           ))}
         </svg>
         <svg viewBox="0 0 176 88" className="block w-full rounded-md bg-surface">
@@ -113,6 +127,7 @@ export function RegionMap({ stamped }: RegionMapProps) {
             pin={{ id: 'brahmaputra', at: [0, 0], label: [32, 38], side: 'right' }}
             project={() => [20, 38]}
             stamped={stamped.has('brahmaputra')}
+            search={search}
           />
         </svg>
       </div>
@@ -120,13 +135,28 @@ export function RegionMap({ stamped }: RegionMapProps) {
   );
 }
 
-function MapPin({ pin, project, stamped }: { pin: Pin; project: Project; stamped: boolean }) {
+function MapPin({
+  pin,
+  project,
+  stamped,
+  search,
+}: {
+  pin: Pin;
+  project: Project;
+  stamped: boolean;
+  search: string;
+}) {
   const [x, y] = project(...pin.at);
   const [lx, ly] = pin.label;
   const right = pin.side === 'right';
   const { name } = regionById(pin.id);
   return (
-    <Link to={`/passport/${pin.id}`} tabIndex={-1} data-region={pin.id} data-stamped={stamped}>
+    <Link
+      to={{ pathname: `/passport/${pin.id}`, search }}
+      tabIndex={-1}
+      data-region={pin.id}
+      data-stamped={stamped}
+    >
       {/* The tap area: 28 map units tall, so names never share one. */}
       <rect
         x={right ? lx - 4 : lx - 96}
