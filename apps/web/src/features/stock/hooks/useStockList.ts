@@ -3,6 +3,7 @@
  * Returns undefined until every hook has loaded, so the screen can wrap it in <Loaded>.
  */
 import type { Bag, BagState, ISODateTime, LogEntry, PlanWarning } from '../../../contracts';
+import { brewedCups, regionStamps } from '../../../core';
 import { useStockDeps } from './stockDeps';
 
 export interface StockRow {
@@ -17,6 +18,8 @@ export interface StockRow {
 
 export interface StockList {
   total: number;
+  /** Regions stamped in the Kaapi passport so far. */
+  regionsBrewed: number;
   active: StockRow[];
   frozen: StockRow[];
   finished: StockRow[];
@@ -59,6 +62,7 @@ export function groupStock(
 
   return {
     total: bags.length,
+    regionsBrewed: regionStamps(bags, brewedCups(log, [])).length,
     active: live.filter((b) => b.storage !== 'frozen').map(row),
     frozen: live.filter((b) => b.storage === 'frozen').map(row),
     finished: done,

@@ -168,3 +168,14 @@ export function AlertIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** The Kaapi passport: a booklet with a round stamp on it. */
+export function PassportIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="2.5" />
+      <circle cx="12" cy="10.5" r="3.5" />
+      <path d="M9 17.5h6" />
+    </Icon>
+  );
+}

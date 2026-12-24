@@ -49,6 +49,7 @@ import {
   checkName,
   checkNonNegative,
   checkPositive,
+  checkRegion,
   checkRoastLevel,
   checkSlot,
   checkStorage,
@@ -239,6 +240,9 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
       if (patch.roastDate !== undefined) checkDate(patch.roastDate, 'roastDate');
       if (patch.ageChip !== undefined) checkAgeChip(patch.ageChip);
       if (patch.roastLevel !== undefined) checkRoastLevel(patch.roastLevel);
+      if (patch.region !== undefined) checkRegion(patch.region);
+      if (patch.estate !== undefined) checkName(patch.estate, 'estate');
+      if (patch.harvestYear !== undefined) checkInt(patch.harvestYear, 1900, 2200, 'harvestYear');
       if (patch.freshness !== undefined) checkCurve(patch.freshness);
       if ('methodIds' in patch) {
         check(Array.isArray(patch.methodIds), 'methodIds must be a list', 'methodIds');

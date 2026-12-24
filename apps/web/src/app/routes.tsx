@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { routes as onboardingRoutes } from '../features/onboarding';
+import { routes as passportRoutes } from '../features/passport';
 import { routes as rotationRoutes } from '../features/rotation';
 import { routes as settingsRoutes } from '../features/settings';
 import { routes as stockRoutes } from '../features/stock';
@@ -15,6 +16,7 @@ export const featureRoutes: RouteObject[] = [
   ...todayRoutes,
   ...rotationRoutes,
   ...stockRoutes,
+  ...passportRoutes,
   ...settingsRoutes,
 ];
 
@@ -43,7 +45,7 @@ function withErrorBoundary(route: RouteObject): RouteObject {
 }
 
 export interface AppRoutesOptions {
-  /** Defaults to the five features' routes. Tests pass their own. */
+  /** Defaults to every feature's routes. Tests pass their own. */
   features?: RouteObject[];
   /** Include /dev/kit. Defaults to devKitEnabled. */
   devKit?: boolean;
