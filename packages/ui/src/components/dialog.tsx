@@ -57,6 +57,8 @@ export function ConfirmDialog({
           className={cn(
             'bd-dialog glass-surface fixed top-1/2 left-1/2 z-50 w-[min(calc(100vw-32px),360px)]',
             '-translate-x-1/2 -translate-y-1/2 rounded-lg border p-6 text-text shadow-xl outline-none',
+            // Large text can make a dialog taller than the screen.
+            'max-h-[calc(100dvh-32px)] overflow-y-auto',
             className,
           )}
         >

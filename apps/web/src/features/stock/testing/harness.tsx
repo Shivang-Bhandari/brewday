@@ -39,6 +39,7 @@ export function makeHarness(start: Date = START) {
     updateBag: commands.updateBag,
     correctGrams: commands.correctGrams,
     finishBag: commands.finishBag,
+    deleteBag: commands.deleteBag,
     setStorage: commands.setStorage,
     defaultCurve: core.defaultCurve,
     now,

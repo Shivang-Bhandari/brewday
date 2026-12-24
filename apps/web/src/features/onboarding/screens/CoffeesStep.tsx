@@ -1,7 +1,7 @@
 /*
  * Step 2, add your coffees: one row per coffee, a name (required), an age chip and a roast
  * level (light preselected, never required), with an exact roast date behind "Add exact
- * date". Next unlocks at two named coffees.
+ * date". Next unlocks at one named coffee; blank rows are left out.
  * Nothing is saved here; the drafts stay in the reducer until step 5.
  */
 import { Button } from '@brewday/ui/components/button';
@@ -16,13 +16,7 @@ import { StepLayout } from '../components/StepLayout';
 import { TextField } from '../components/TextField';
 import { useOnboardingDeps } from '../hooks/deps';
 import { useFlow } from '../hooks/flowContext';
-import {
-  canGoNext,
-  MIN_COFFEES,
-  namedBags,
-  type AgeChoice,
-  type DraftBag,
-} from '../hooks/flowState';
+import { canGoNext, type AgeChoice, type DraftBag } from '../hooks/flowState';
 
 export const AGE_OPTIONS: readonly { value: AgeChoice; label: string }[] = [
   { value: 'this_week', label: 'This week' },
@@ -43,7 +37,6 @@ export function CoffeesStep() {
   const { state, dispatch, moved } = useFlow();
   const hintId = useId();
   const today = todayLocal(now());
-  const named = namedBags(state.draftBags).length;
   const ready = canGoNext(state);
 
   // When a row is added, put the cursor in its name field.
@@ -61,7 +54,7 @@ export function CoffeesStep() {
     <StepLayout
       stepNumber={2}
       title="Add your coffees"
-      intro="The bags you have at home now. A name is enough; the age helps Brewday pick."
+      intro="The bags you have at home now. One is enough to start. A name will do; the age helps Brewday pick."
       focusOnMount={moved}
     >
       <div className="flex flex-col gap-3">
@@ -88,9 +81,7 @@ export function CoffeesStep() {
       </Button>
       {!ready ? (
         <p id={hintId} className="text-footnote text-text-muted">
-          {named === 0
-            ? `Add at least ${MIN_COFFEES} coffees to go on.`
-            : `Add one more coffee to go on.`}
+          Name one coffee to go on.
         </p>
       ) : null}
       <div className="mt-2 flex flex-col gap-2">

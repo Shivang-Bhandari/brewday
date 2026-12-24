@@ -33,7 +33,14 @@ describe('onboardingReducer', () => {
     expect(reduce(s, { type: 'BACK' })).toBe(s);
   });
 
-  it('leaves step 2 only with two named coffees, dropping blank rows and trimming names', () => {
+  it('goes from step 2 to step 4 and back when there is one coffee, with nothing to rank', () => {
+    let s = named(reduce(start(), { type: 'NEXT' }), ['Kenya AA', '']);
+    s = reduce(s, { type: 'NEXT' });
+    expect(s.step).toBe('days');
+    expect(reduce(s, { type: 'BACK' }).step).toBe('coffees');
+  });
+
+  it('leaves step 2 only with a named coffee, dropping blank rows and trimming names', () => {
     let s = reduce(start(), { type: 'NEXT' });
     expect(canGoNext(s)).toBe(false);
     expect(reduce(s, { type: 'NEXT' })).toBe(s);

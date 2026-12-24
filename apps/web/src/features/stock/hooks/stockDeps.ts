@@ -19,6 +19,7 @@ export interface StockDeps {
   updateBag: DataCommands['updateBag'];
   correctGrams: DataCommands['correctGrams'];
   finishBag: DataCommands['finishBag'];
+  deleteBag: DataCommands['deleteBag'];
   setStorage: DataCommands['setStorage'];
   /** The curve a bag gets by default (Reset to default uses it). */
   defaultCurve: (roastLevel?: Bag['roastLevel']) => FreshnessCurve;
@@ -36,6 +37,7 @@ export const defaultStockDeps: StockDeps = {
   updateBag: data.updateBag,
   correctGrams: data.correctGrams,
   finishBag: data.finishBag,
+  deleteBag: data.deleteBag,
   setStorage: data.setStorage,
   defaultCurve: core.defaultCurve,
   now: () => new Date(),

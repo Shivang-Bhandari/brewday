@@ -24,6 +24,7 @@ const COMMANDS: (keyof DataCommands)[] = [
   'rate',
   'correctGrams',
   'finishBag',
+  'deleteBag',
   'setStorage',
   'setDayPlan',
   'setLock',

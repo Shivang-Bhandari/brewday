@@ -5,7 +5,7 @@
  * - checks its input first and throws DataValidationError or RecordNotFoundError,
  * - runs in one Dexie transaction over every table it touches,
  * - stamps updatedAt (and id and createdAt on new rows) from one clock reading,
- * - only ever adds log rows,
+ * - only ever adds log rows (deleteBag alone removes some, with their bag),
  * - asks the planner to replan after the transaction commits (the planner debounces).
  */
 import type { Table } from 'dexie';
@@ -36,7 +36,7 @@ import { groupLogByBag, liveBrews } from './logView';
 import { assignmentsFrom, getAssignment, slotKey } from './repositories/assignments';
 import { activeBags, nextRank, renumberActive, requireBag } from './repositories/bags';
 import { getDayPlan } from './repositories/dayPlans';
-import { allLog, appendLog, compareLog } from './repositories/log';
+import { allLog, appendLog, compareLog, deleteEntriesOf } from './repositories/log';
 import { listMethods, requireMethod } from './repositories/methods';
 import { getSettings, requireSettings } from './repositories/settings';
 import {
@@ -145,7 +145,7 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
    * (the next replan fills those slots).
    */
   async function finishInTx(bag: Bag, ctx: Ctx, at: ISODateTime = ctx.stamp): Promise<void> {
-    await appendLog(db, { ...stamped(ctx), at, type: 'finished', bagId: bag.id });
+    await appendLog(db, { ...stamped(ctx), at, type: 'finished', bagId: bag.id, rank: bag.rank });
     await db.bags.update(bag.id, { status: 'finished', updatedAt: ctx.stamp });
     await renumberActive(db, ctx.stamp);
     const brewed = new Set(
@@ -301,6 +301,19 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
           await db.assignments.update(assignment.id, changes);
         }
 
+        // Brewing from a sealed bag opens it. Shares the brew's `at`; undoBrewed relies on that.
+        if (bag.storage === 'sealed') {
+          await appendLog(db, {
+            ...stamped(ctx),
+            at: entry.at,
+            type: 'storage_changed',
+            bagId,
+            from: 'sealed',
+            to: 'open',
+          });
+          await db.bags.update(bagId, { storage: 'open', updatedAt: ctx.stamp });
+        }
+
         const bagLog = groupLogByBag(await allLog(db)).get(bagId) ?? [];
         // The auto-finish shares the brew's `at`; undoBrewed relies on that.
         if (core.gramsLeft(bag, bagLog) <= 0) await finishInTx(bag, ctx, entry.at);
@@ -324,20 +337,45 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
         );
         await appendLog(db, { ...stamped(ctx), type: 'unbrewed', brewedEntryId });
 
-        // If the bag's latest finish is the auto-finish of this brew (same `at`),
-        // the brew alone finished it: bring the bag back at the end of the ranking.
         const bag = await db.bags.get(brewed.bagId);
-        if (!bag || bag.status !== 'finished') return;
+        if (!bag) return;
+
+        // If this brew opened the bag (same `at`) and no other brew stands, it is sealed again.
+        const opened = log.some(
+          (e) =>
+            e.type === 'storage_changed' &&
+            e.bagId === bag.id &&
+            e.from === 'sealed' &&
+            e.at === brewed.at,
+        );
+        const others = liveBrews(log).some((e) => e.bagId === bag.id && e.id !== brewed.id);
+        if (opened && !others && bag.storage === 'open') {
+          await appendLog(db, {
+            ...stamped(ctx),
+            type: 'storage_changed',
+            bagId: bag.id,
+            from: 'open',
+            to: 'sealed',
+          });
+          await db.bags.update(bag.id, { storage: 'sealed', updatedAt: ctx.stamp });
+        }
+
+        // If the bag's latest finish is the auto-finish of this brew (same `at`), the brew
+        // alone finished it: bring the bag back to the place in the ranking it had. A finish
+        // logged before ranks were kept has no place, so that bag goes to the end.
+        if (bag.status !== 'finished') return;
         const latest = log
           .filter((e) => e.type === 'finished' && e.bagId === bag.id)
           .sort(compareLog)
           .at(-1);
-        if (latest && latest.at === brewed.at) {
+        if (latest?.type === 'finished' && latest.at === brewed.at) {
           await db.bags.update(bag.id, {
             status: 'in_rotation',
-            rank: await nextRank(db),
+            // Half a place up, so it sorts just before the bag that moved into its place.
+            rank: latest.rank === undefined ? await nextRank(db) : latest.rank - 0.5,
             updatedAt: ctx.stamp,
           });
+          await renumberActive(db, ctx.stamp);
         }
       });
     },
@@ -423,6 +461,17 @@ export function createDataCommands(deps: DataCommandDeps): DataCommands {
         const bag = await requireBag(db, bagId);
         if (bag.status === 'finished') return; // already finished: nothing new to record
         await finishInTx(bag, ctx);
+      });
+    },
+
+    async deleteBag(bagId): Promise<void> {
+      await write([db.bags, db.log, db.assignments], async (ctx) => {
+        await requireBag(db, bagId);
+        await deleteEntriesOf(db, bagId);
+        const planned = await db.assignments.filter((a) => a.bagId === bagId).primaryKeys();
+        await db.assignments.bulkDelete(planned);
+        await db.bags.delete(bagId);
+        await renumberActive(db, ctx.stamp);
       });
     },
 

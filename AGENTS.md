@@ -24,7 +24,7 @@ Pattern: **a functional core with an imperative shell, on a local-first data lay
    - `@brewday/ui` is imported only from `app` and `features`, and imports nothing from the app (no contracts, Dexie, Zustand, Comlink or React Router). Its components take plain props; features map domain types to them.
    - Enforced by dependency-cruiser (`.dependency-cruiser.cjs`) inside `pnpm lint`.
 5. **IndexedDB is the single source of truth.** Never cache database rows in React state or Zustand.
-6. **Sync-ready from day one:** every record has a UUID `id` (from `newId()`), `createdAt` and `updatedAt`. User actions go into an append-only log.
+6. **Sync-ready from day one:** every record has a UUID `id` (from `newId()`), `createdAt` and `updatedAt`. User actions go into an append-only log; only `deleteBag` removes entries, together with their bag.
 
 ## Folder layout and who owns what
 

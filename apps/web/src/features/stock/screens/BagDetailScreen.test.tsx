@@ -128,6 +128,21 @@ describe('Bag page', () => {
     ).toBeNull();
   });
 
+  it('deletes a coffee added by mistake, after saying what goes with it', async () => {
+    const { bag } = await openBag();
+    await h.commands.logBrewed('2026-12-14', 0, bag.id);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete coffee' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete Kenya AA?' });
+    expect(document.activeElement?.textContent).toBe('Cancel');
+    await waitFor(() => expect(confirm.textContent).toContain('and the 1 brew you logged from it'));
+    expect(confirm.textContent).toContain('It cannot be undone.');
+    expect(confirm.textContent).toContain('finish the bag instead');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete coffee' }));
+    await screen.findByRole('heading', { level: 1, name: 'Beans' });
+    expect(await screen.findByText('Kenya AA deleted.')).toBeTruthy();
+    expect(await h.db.bags.get(bag.id)).toBeUndefined();
+  });
+
   it('cancelling the finish dialog changes nothing', async () => {
     const { bag } = await openBag();
     fireEvent.click(screen.getByRole('button', { name: 'Finish bag' }));
@@ -273,12 +288,16 @@ describe('Bag page', () => {
     await h.commands.swap('2026-12-15', 0, chosen, 'mood');
 
     const history = await screen.findByRole('list', { name: 'History' });
+    // The brew also opens the bag and the undo seals it again; those lines share a time with
+    // the brew and the undo, so they are checked apart from the order.
+    const lines = () =>
+      within(history)
+        .getAllByRole('listitem')
+        .map((li) => li.firstChild?.textContent ?? '');
+    const storage = (line: string) => /^(Opened|Marked as sealed)/.test(line);
+    await waitFor(() => expect(lines().filter(storage)).toHaveLength(2));
     await waitFor(() =>
-      expect(
-        within(history)
-          .getAllByRole('listitem')
-          .map((li) => li.firstChild?.textContent),
-      ).toEqual([
+      expect(lines().filter((line) => !storage(line))).toEqual([
         chosen === bag.id
           ? 'Picked instead of Other, because you felt like itTue 15 Dec'
           : 'Swapped for Other, because you felt like itTue 15 Dec',
