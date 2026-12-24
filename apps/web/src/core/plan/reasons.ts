@@ -43,12 +43,15 @@ export const reasonText = {
   heavyDay: (date: ISODate, phase: BagPhase): string =>
     phase === 'best'
       ? `${weekdayName(date)} looks heavy, so it gets your favourite that's at its best.`
-      : `${weekdayName(date)} looks heavy, so it gets the best coffee you have that day.`,
+      : phase === 'resting'
+        ? `${weekdayName(date)} looks heavy, so it gets your best coffee, though it is still resting.`
+        : `${weekdayName(date)} looks heavy, so it gets the best coffee you have that day.`,
+  resting: (): string => 'Still resting, but nothing else is ready for this cup.',
   varied: (phase: BagPhase): string => `${PHASE_TEXT[phase]}, and it keeps the week varied.`,
   repeat: (phase: BagPhase): string => `${PHASE_TEXT[phase]}.`,
 };
 
-export type ReasonKind = 'locked' | 'urgent' | 'heavy_day' | 'varied' | 'repeat';
+export type ReasonKind = 'locked' | 'urgent' | 'heavy_day' | 'resting' | 'varied' | 'repeat';
 
 /** Where a bag is in its life on the day it is planned for. */
 export type BagPhase = 'resting' | 'best' | 'fading' | 'past' | 'unknown';
@@ -86,6 +89,7 @@ export function reasonKind(f: ReasonFacts): ReasonKind {
   if (f.locked) return 'locked';
   if (f.urgentSeed && f.phase !== 'resting' && f.phase !== 'unknown') return 'urgent';
   if (f.heavyDay && f.bestOfDay) return 'heavy_day';
+  if (f.phase === 'resting') return 'resting';
   return f.repeats ? 'repeat' : 'varied';
 }
 
@@ -97,6 +101,8 @@ export function reasonFor(f: ReasonFacts): string {
       return reasonText.urgent(f.phase, f.cupsLeft);
     case 'heavy_day':
       return reasonText.heavyDay(f.date, f.phase);
+    case 'resting':
+      return reasonText.resting();
     case 'repeat':
       return reasonText.repeat(f.phase);
     default:

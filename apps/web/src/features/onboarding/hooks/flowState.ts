@@ -78,8 +78,8 @@ export type OnboardingAction =
   | { type: 'COMMITTED' }
   | { type: 'REOPEN' };
 
-/** Coffees needed before step 2's Next unlocks. */
-export const MIN_COFFEES = 2;
+/** Coffees needed before step 2's Next unlocks (owner, 2026-12-24: one is enough). */
+export const MIN_COFFEES = 1;
 
 export const DEFAULT_NEW_METHOD_MINUTES = 5;
 
@@ -112,6 +112,11 @@ export function canGoNext(state: OnboardingState): boolean {
   return state.step !== 'reveal';
 }
 
+/** With one coffee there is nothing to rank, so step 3 is passed over both ways. */
+function ranks(bags: readonly DraftBag[]): boolean {
+  return bags.length > 1;
+}
+
 function nextStep(step: Step): Step {
   return STEPS[Math.min(stepIndex(step) + 1, STEPS.length - 1)] ?? step;
 }
@@ -136,12 +141,13 @@ function reduce(state: OnboardingState, action: OnboardingAction): OnboardingSta
       if (state.step === 'coffees') {
         // Blank rows are dropped and names trimmed when leaving the step.
         const draftBags = namedBags(state.draftBags).map((b) => ({ ...b, name: b.name.trim() }));
-        return { ...state, step: 'rank', draftBags };
+        return { ...state, step: ranks(draftBags) ? 'rank' : 'days', draftBags };
       }
       return { ...state, step: nextStep(state.step) };
     }
     case 'BACK':
       if (state.committed || state.step === 'brew') return state;
+      if (state.step === 'days' && !ranks(state.draftBags)) return { ...state, step: 'coffees' };
       return { ...state, step: prevStep(state.step) };
     case 'GO_TO':
       // Only back to an earlier step, never past what the person has done, never out of the reveal.

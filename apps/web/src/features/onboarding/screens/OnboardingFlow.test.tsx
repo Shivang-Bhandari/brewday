@@ -317,17 +317,35 @@ describe('step 1 and 2 details', () => {
     expect(settings).toMatchObject({ defaultMethodId: press?.id, defaultBrewMinutes: 6 });
   });
 
-  it('unlocks Next only at two named coffees, and keeps an exact roast date', async () => {
+  it('starts with one coffee, passing over the ranking both ways', async () => {
+    env = makeEnv();
+    renderFlow(env);
+    await doBrewStep();
+    const names = screen.getAllByRole('textbox', { name: 'Name' });
+    fireEvent.change(names[0]!, { target: { value: 'Monsoon Valley Honey' } });
+    await click('Next');
+    await heading1('Mark the hard days');
+    await click('Back');
+    await heading1('Add your coffees');
+    await click('Next');
+    await heading1('Mark the hard days');
+    await click('Skip');
+    await heading1('Your first pick');
+    expect((await env.db.bags.toArray()).map((b) => b.name)).toEqual(['Monsoon Valley Honey']);
+    expect(await screen.findByText(/With one coffee there is little to sort/)).toBeTruthy();
+  });
+
+  it('unlocks Next at one named coffee, and keeps an exact roast date', async () => {
     env = makeEnv();
     renderFlow(env);
     await doBrewStep();
     const next = () => screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement;
     expect(next().disabled).toBe(true);
-    expect(screen.getByText('Add at least 2 coffees to go on.')).toBeTruthy();
+    expect(screen.getByText('Name one coffee to go on.')).toBeTruthy();
     const names = screen.getAllByRole('textbox', { name: 'Name' });
     fireEvent.change(names[0]!, { target: { value: 'Monsoon Valley Honey' } });
-    expect(next().disabled).toBe(true);
-    expect(screen.getByText('Add one more coffee to go on.')).toBeTruthy();
+    expect(next().disabled).toBe(false);
+    expect(screen.queryByText('Name one coffee to go on.')).toBeNull();
 
     const rows = screen.getAllByRole('group').filter((g) => g.tagName === 'FIELDSET');
     fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Add exact date' }));

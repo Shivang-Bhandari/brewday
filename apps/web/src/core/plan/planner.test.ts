@@ -209,7 +209,7 @@ describe('plan on rotation6 (with the two-week log)', () => {
 
   it('warns that the fading bag will go stale, and nothing else', () => {
     expect(result.warnings).toEqual([
-      { type: 'will_go_stale', bagId: bags6[5]?.id, dosesWasted: 10 },
+      { type: 'will_go_stale', bagId: bags6[5]?.id, dosesWasted: 9 },
     ]);
   });
 
@@ -446,6 +446,64 @@ describe('determinism', () => {
     expect(plan(input)).toEqual(a);
     const shuffled = { ...input, bags: [...input.bags].reverse(), days: [...input.days].reverse() };
     expect(plan(shuffled)).toEqual(a);
+  });
+});
+
+describe('coffees that are still resting', () => {
+  const resting = (n: number, days = 14) =>
+    makeBag(n, {
+      roastDate: TODAY,
+      freshness: { restDays: days, peakEndDay: 28, fadeEndDay: 45, floor: 0.3 },
+    });
+  const names = (input: PlanInput) => {
+    const byId = new Map(input.bags.map((s) => [s.bag.id, s.bag.name]));
+    return plan(input).slots.map((s) => byId.get(s.bagId));
+  };
+
+  it('are not planned while a rested coffee fits, even a lower-ranked one', () => {
+    const input = synthetic([state(resting(1), 16), state(makeBag(2), 16), state(makeBag(3), 16)]);
+    const got = names(input);
+    expect(got).toHaveLength(7);
+    expect(got).not.toContain('Bag 1');
+  });
+
+  it('come in on the day their rest ends', () => {
+    const input = synthetic([
+      state(resting(1, 3), 16),
+      state(makeBag(2), 16),
+      state(makeBag(3), 16),
+    ]);
+    const got = names(input);
+    expect(got.slice(0, 3)).not.toContain('Bag 1');
+    expect(got.slice(3)).toContain('Bag 1');
+  });
+
+  it('do not take early cups for being plentiful', () => {
+    // 60 doses make the resting bag urgent; it still waits.
+    const input = synthetic([state(resting(1), 60), state(makeBag(2), 16)]);
+    expect(names(input)).not.toContain('Bag 1');
+  });
+
+  it('are used, with a true reason, when nothing else is ready', () => {
+    const input = synthetic([state(resting(1), 16)]);
+    const { slots } = plan(input);
+    expect(slots).toHaveLength(7);
+    for (const s of slots) {
+      expect(s.reason).toBe('Still resting, but nothing else is ready for this cup.');
+    }
+  });
+
+  it('still take a heavy day when they are the best coffee (owner rule), and say so', () => {
+    const input = synthetic([state(resting(1), 16), state(makeBag(2), 16), state(makeBag(3), 16)], {
+      days: makeDays(7, (i) => (i === 6 ? { busyness: 5, important: true } : {})),
+    });
+    const { slots } = plan(input);
+    const heavy = slots[6];
+    const best = input.bags.find((s) => s.bag.id === heavy?.bagId)?.bag.name;
+    // Six days into a 14-day rest the favourite scores 0.77; the rested runner-up 0.75.
+    expect(best).toBe('Bag 1');
+    expect(heavy?.reason).toContain('though it is still resting');
+    expect(names(input).slice(0, 6)).not.toContain('Bag 1');
   });
 });
 
@@ -724,7 +782,7 @@ describe('reasons', () => {
     expect(reasonFor(f)).toBe('In its best days.');
     // Not in its best days: says where it is instead.
     expect(reasonFor({ ...f, repeats: false, phase: 'resting' })).toBe(
-      'Still resting, and it keeps the week varied.',
+      'Still resting, but nothing else is ready for this cup.',
     );
     expect(reasonFor({ ...f, urgentSeed: true, phase: 'fading' })).toBe(
       'Fading, with 4 cups left to use up.',

@@ -27,6 +27,7 @@ export interface DataCommands {
   rate(bagId: Id, date: ISODate, thumbs: 'up' | 'down'): Promise<void>;
   correctGrams(bagId: Id, gramsLeft: number): Promise<void>;
   finishBag(bagId: Id): Promise<void>;
+  deleteBag(bagId: Id): Promise<void>;                  // the bag, its log entries and its planned cups
   setStorage(bagId: Id, to: BagStorage): Promise<void>;
   setDayPlan(date: ISODate, patch: Partial<Pick<DayPlan, 'busyness' | 'important' | 'brewMinutes'>>): Promise<void>;
   setLock(date: ISODate, slot: number, locked: boolean): Promise<void>;

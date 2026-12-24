@@ -21,6 +21,12 @@ export const REPEAT_PENALTY = 1;
  * any single cup's value (at most 2) and is not scaled by the variety slider.
  */
 export const AVOIDABLE_REPEAT_PENALTY = 3;
+/**
+ * Cost of planning a coffee that is still resting while a ready one fits the slot. Larger than
+ * everything else a slot can gain or lose, so it is a rule rather than a trade-off (owner,
+ * 2026-12-24). The first cup of a heavy day is exempt: it always gets the best bag.
+ */
+export const RESTING_PENALTY = 100;
 /** Variety penalty for two neighbouring slots sharing a non-empty origin or process [Guessing]. */
 export const NEIGHBOUR_PENALTY = 0.25;
 /** prefer() for the favourite and for the lowest-ranked bag; linear in between. */
@@ -92,6 +98,11 @@ export interface PlanContext {
    * False for locked slots and for the first cup of a heavy day, which always gets the best bag.
    */
   avoidable: boolean[][];
+  /**
+   * tooEarly[bag][slot]: is the bag still resting that day while a different bag that is ready
+   * could take the slot? False for the same slots as `avoidable`.
+   */
+  tooEarly: boolean[][];
   cupsPerDay: number;
   noRepeatGap: number;
   varietyWeight: number;
@@ -279,6 +290,13 @@ export function buildContext(input: PlanInput): PlanContext {
       return bags.some((other) => other.index !== b.index && ready[other.index]?.[sl.dayIndex]);
     }),
   );
+  const tooEarly = bags.map((b) =>
+    slots.map((sl) => {
+      if (!b.bag || !avoidable[b.index]?.[sl.index]) return false;
+      const age = ageOn(b.bag, sl.date, today);
+      return age !== null && age < b.bag.freshness.restDays;
+    }),
+  );
 
   const windowEnd = days.length > 0 ? (days[days.length - 1]?.date ?? null) : null;
   return {
@@ -290,6 +308,7 @@ export function buildContext(input: PlanInput): PlanContext {
     bags,
     value,
     avoidable,
+    tooEarly,
     cupsPerDay,
     noRepeatGap: Math.max(0, Math.floor(settings.noRepeatGap)),
     varietyWeight: settings.varietyWeight,
@@ -370,6 +389,8 @@ export interface ScoreParts {
   variety: number;
   /** Avoidable repeats, counted by avoidableRepeats. */
   repeats: number;
+  /** Slots holding a coffee that is still resting although a ready one fits. */
+  early: number;
   total: number;
 }
 
@@ -379,10 +400,12 @@ export function scoreParts(ctx: PlanContext, assign: readonly number[]): ScorePa
   const total = new Array<number>(nBags).fill(0);
   const upToLast = new Array<number>(nBags).fill(0);
   let value = 0;
+  let early = 0;
   for (const sl of ctx.slots) {
     const bi = assign[sl.index] ?? EMPTY;
     if (bi === EMPTY) continue;
     value += ctx.value[bi]?.[sl.index] ?? 0;
+    if (ctx.tooEarly[bi]?.[sl.index]) early += 1;
     total[bi] = (total[bi] ?? 0) + 1;
     const b = ctx.bags[bi];
     if (b && sl.dayOffset <= b.lastUsefulOffset) upToLast[bi] = (upToLast[bi] ?? 0) + 1;
@@ -397,15 +420,17 @@ export function scoreParts(ctx: PlanContext, assign: readonly number[]): ScorePa
     stale,
     variety,
     repeats,
+    early,
     total:
       value -
       WASTE_PENALTY * stale -
       ctx.varietyWeight * variety -
-      AVOIDABLE_REPEAT_PENALTY * repeats,
+      AVOIDABLE_REPEAT_PENALTY * repeats -
+      RESTING_PENALTY * early,
   };
 }
 
-/** Total score: slot values minus waste, variety and avoidable repeats (brief 2.5). */
+/** Total score: slot values minus waste, variety, avoidable repeats and early cups (brief 2.5). */
 export function scoreAssignment(ctx: PlanContext, assign: readonly number[]): number {
   return scoreParts(ctx, assign).total;
 }
