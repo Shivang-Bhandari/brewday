@@ -101,7 +101,7 @@ function Passport({ view, search }: { view: PassportView; search: string }) {
           </h2>
           {/* Safari drops the list role when list-style is none; keep it explicit. */}
           {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
-          <ul role="list" className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
+          <ul role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
             {stamps.map((s) => (
               <li key={s.region}>
                 <Link

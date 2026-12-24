@@ -8,6 +8,8 @@
 import { createElement, lazy, Suspense, type ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
+import { Loading } from '@brewday/ui/components/skeleton';
+
 const PassportScreen = lazy(async () => ({
   default: (await import('./screens/PassportScreen')).PassportScreen,
 }));
@@ -16,7 +18,11 @@ const RegionScreen = lazy(async () => ({
 }));
 
 const later = (screen: ComponentType) =>
-  createElement(Suspense, { fallback: null }, createElement(screen));
+  createElement(
+    Suspense,
+    { fallback: createElement(Loading, { label: 'Opening your passport' }) },
+    createElement(screen),
+  );
 
 export const routes: RouteObject[] = [
   { path: 'passport', element: later(PassportScreen), handle: { tab: 'stock' } },

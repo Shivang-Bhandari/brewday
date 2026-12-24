@@ -45,7 +45,7 @@ const SOUTH_PINS: readonly Pin[] = [
   { id: 'wayanad', at: [76.08, 11.61], label: [104, 140], side: 'left' },
   { id: 'travancore', at: [76.97, 9.85], label: [140, 212], side: 'left' },
   { id: 'biligiris', at: [77.03, 12.05], label: [268, 66], side: 'right' },
-  { id: 'sheveroys', at: [78.21, 11.78], label: [270, 98], side: 'right' },
+  { id: 'sheveroys', at: [78.21, 11.78], label: [264, 92], side: 'right' },
   { id: 'nilgiris', at: [76.79, 11.35], label: [276, 134], side: 'right' },
   { id: 'pulneys', at: [77.49, 10.24], label: [256, 172], side: 'right' },
   { id: 'anamalais', at: [76.95, 10.33], label: [226, 210], side: 'right' },
@@ -176,13 +176,13 @@ function MapPin({
       <circle
         cx={x}
         cy={y}
-        r={stamped ? 6.5 : 3.5}
+        r={stamped ? 5 : 3.5}
         className={stamped ? 'fill-text stroke-surface' : 'fill-surface stroke-text-muted'}
         strokeWidth={1.5}
       />
       {stamped ? (
         <path
-          d={`M${x - 2.6} ${y + 0.2} l1.8 1.9 l3.4 -3.9`}
+          d={`M${x - 2.1} ${y + 0.2} l1.4 1.5 l2.7 -3.1`}
           className="fill-none stroke-surface"
           strokeWidth={1.5}
         />

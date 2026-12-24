@@ -25,7 +25,11 @@ export function SampleNotice({ sample, onToggle }: SampleNoticeProps) {
           </p>
         ) : null}
       </div>
-      <Button variant={sample ? 'secondary' : 'quiet'} onClick={onToggle}>
+      <Button
+        variant={sample ? 'secondary' : 'quiet'}
+        className={cn(!sample && 'px-1')}
+        onClick={onToggle}
+      >
         {sample ? 'Show my passport' : 'Show sample coffees'}
       </Button>
     </div>
