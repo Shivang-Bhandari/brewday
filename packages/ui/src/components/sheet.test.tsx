@@ -2,6 +2,7 @@
 import '../test/dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './button';
@@ -39,6 +40,32 @@ describe('Sheet', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it('gives focus back to the button that opened it when it has no trigger', async () => {
+    function Controlled() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>Add a coffee</Button>
+          <Sheet
+            title="Add a coffee"
+            open={open}
+            onOpenChange={setOpen}
+            footer={<Button onClick={() => setOpen(false)}>Save</Button>}
+          >
+            <p>Body</p>
+          </Sheet>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const opener = screen.getByRole('button', { name: 'Add a coffee' });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('closes with its Close button', () => {

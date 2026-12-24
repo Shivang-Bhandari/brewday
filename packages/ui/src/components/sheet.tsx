@@ -1,7 +1,8 @@
 /*
  * Sheet: a bottom sheet for a focused task that keeps the screen behind it, such as
  * swapping today's coffee or editing a bag. Built on Radix Dialog, so focus is trapped
- * inside while it is open and returns to the trigger when it closes.
+ * inside while it is open and returns to the trigger when it closes. A sheet opened without
+ * a `trigger` gives focus back to whatever had it, usually the button that opened it.
  *
  * Closes with Escape, the Close button, a tap on the dimmed backdrop, or a downward
  * swipe on the grab handle area. The title is required: it names the sheet for
@@ -52,6 +53,7 @@ export function Sheet({
   const [open, setOpen] = useControllableOpen(openProp, defaultOpen, onOpenChange);
   const [dragY, setDragY] = useState(0);
   const start = useRef<number | null>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     // Buttons in the header (Close) keep their own clicks; capture would swallow them.
@@ -78,6 +80,17 @@ export function Sheet({
         <RadixDialog.Overlay className="bd-overlay fixed inset-0 z-40 bg-black/40" />
         <RadixDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
+          onOpenAutoFocus={() => {
+            // Runs before focus moves into the sheet.
+            const from = document.activeElement;
+            openedFrom.current = from instanceof HTMLElement ? from : null;
+          }}
+          onCloseAutoFocus={(e) => {
+            // With a trigger Radix does this itself; without one it would drop focus.
+            if (trigger) return;
+            e.preventDefault();
+            if (openedFrom.current?.isConnected) openedFrom.current.focus();
+          }}
           style={dragY ? { transform: `translateY(${dragY}px)` } : undefined}
           className={cn(
             'bd-sheet glass-surface fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col',
