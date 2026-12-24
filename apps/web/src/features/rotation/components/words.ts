@@ -3,6 +3,8 @@
  * Plain and calm: no streaks, no guilt. Reasons for picks are never written here; they
  * come from Assignment.reason.
  */
+import { spokenTime } from '@brewday/ui/lib/duration';
+
 import { addDays, diffDays } from '../../../contracts';
 import type { BagState, DayPlan, ISODate } from '../../../contracts';
 
@@ -100,9 +102,9 @@ const LOAD = {
   5: 'Very heavy day',
 } as const;
 
-/** How a day is set, in one line: "Heavy day, important, 10 min to brew". */
-export function daySummary(day: Pick<DayPlan, 'busyness' | 'important' | 'brewMinutes'>): string {
-  return `${LOAD[day.busyness]}${day.important ? ', important' : ''}, ${day.brewMinutes} min to brew`;
+/** How heavy a day is set: "Heavy day, important". */
+export function dayLoad(day: Pick<DayPlan, 'busyness' | 'important'>): string {
+  return `${LOAD[day.busyness]}${day.important ? ', important' : ''}`;
 }
 
 /** "8 doses left". */
@@ -117,7 +119,7 @@ export function staleText(doses: number): string {
 
 /** The no_time warning under a day. */
 export function noTimeText(minutes: number): string {
-  return `No brew method fits in ${count(minutes, 'minute', 'minutes')}, so nothing is planned for this cup.`;
+  return `No brew method fits in ${spokenTime(minutes)}, so nothing is planned for this cup.`;
 }
 
 /** The runs_out warning under a day. */

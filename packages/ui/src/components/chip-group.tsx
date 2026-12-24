@@ -14,6 +14,8 @@ import { CheckIcon } from './icons';
 export interface ChipOption<T extends string = string> {
   value: T;
   label: string;
+  /** What a screen reader says instead, where the label reads badly aloud ("2:30 min"). */
+  spokenLabel?: string;
   disabled?: boolean;
 }
 
@@ -62,6 +64,7 @@ export function ChipGroup<T extends string = string>({
             key={option.value}
             value={option.value}
             disabled={option.disabled}
+            aria-label={option.spokenLabel}
             className={cn(
               'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm border px-3.5 text-subhead',
               'transition-colors duration-150 disabled:cursor-default disabled:opacity-50',

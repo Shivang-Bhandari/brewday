@@ -93,30 +93,30 @@ describe('Settings', () => {
       expect(await settingsRow()).toMatchObject({
         planDays: 14,
         noRepeatGap: 2,
-        defaultBrewMinutes: 11,
+        defaultBrewMinutes: 10.5,
         defaultDoseGrams: 15.5,
       }),
     );
   });
 
   it('changes the usual method, and makes room for one that takes longer', async () => {
-    await h.commands.updateSettings({ defaultBrewMinutes: 5 });
+    await h.commands.updateSettings({ defaultBrewMinutes: 3 });
     await ready();
     const group = await within(region('Brewing')).findByRole('radiogroup', {
       name: 'Usual method',
     });
-    fireEvent.click(within(group).getByRole('radio', { name: 'Pour-over, 12 min' }));
+    fireEvent.click(within(group).getByRole('radio', { name: 'Pour-over, 3 minutes 30 seconds' }));
     const pourOver = (await h.db.methods.toArray()).find((m) => m.name === 'Pour-over')!;
     await waitFor(async () =>
       expect(await settingsRow()).toMatchObject({
         defaultMethodId: pourOver.id,
-        defaultBrewMinutes: 12,
+        defaultBrewMinutes: 3.5,
       }),
     );
     // A quicker one leaves the time as it is.
-    fireEvent.click(within(group).getByRole('radio', { name: 'AeroPress, 5 min' }));
+    fireEvent.click(within(group).getByRole('radio', { name: 'AeroPress, 2 minutes 30 seconds' }));
     await waitFor(async () => expect((await settingsRow()).defaultMethodId).not.toBe(pourOver.id));
-    expect((await settingsRow()).defaultBrewMinutes).toBe(12);
+    expect((await settingsRow()).defaultBrewMinutes).toBe(3.5);
   });
 
   it('maps the variety slider to 0 to 1', async () => {
@@ -140,7 +140,7 @@ describe('Settings', () => {
       within(list)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['AeroPress5 min', 'Pour-over12 min']);
+    ).toEqual(['AeroPress2:30 min2 minutes 30 seconds', 'Pour-over3:30 min3 minutes 30 seconds']);
 
     fireEvent.click(within(methods).getByRole('button', { name: 'Add a method' }));
     let sheet = await screen.findByRole('dialog', { name: 'Add a method' });
@@ -149,7 +149,7 @@ describe('Settings', () => {
     expect(await within(sheet).findByText('Give the method a name.')).toBeTruthy();
     expect(document.activeElement).toBe(name);
     fireEvent.change(name, { target: { value: 'Moka pot' } });
-    const minutes = within(sheet).getByRole('spinbutton', { name: 'Hands-on minutes' });
+    const minutes = within(sheet).getByRole('spinbutton', { name: 'Hands-on time' });
     fireEvent.change(minutes, { target: { value: '8' } });
     fireEvent.blur(minutes);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save method' }));
@@ -159,7 +159,7 @@ describe('Settings', () => {
         within(list)
           .getAllByRole('button')
           .map((b) => b.textContent),
-      ).toContain('Moka pot8 min'),
+      ).toContain('Moka pot8 min8 minutes'),
     );
 
     fireEvent.click(within(list).getByRole('button', { name: /Pour-over/ }));
@@ -167,7 +167,7 @@ describe('Settings', () => {
     const rename = within(sheet).getByLabelText(/^Method name/) as HTMLInputElement;
     expect(rename.value).toBe('Pour-over');
     fireEvent.change(rename, { target: { value: 'V60' } });
-    fireEvent.keyDown(within(sheet).getByRole('spinbutton', { name: 'Hands-on minutes' }), {
+    fireEvent.keyDown(within(sheet).getByRole('spinbutton', { name: 'Hands-on time' }), {
       key: 'ArrowDown',
     });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save method' }));
@@ -176,7 +176,11 @@ describe('Settings', () => {
         within(list)
           .getAllByRole('button')
           .map((b) => b.textContent),
-      ).toEqual(['AeroPress5 min', 'Moka pot8 min', 'V6011 min']),
+      ).toEqual([
+        'AeroPress2:30 min2 minutes 30 seconds',
+        'Moka pot8 min8 minutes',
+        'V603 min3 minutes',
+      ]),
     );
     expect((await h.db.methods.toArray()).length).toBe(3);
   });

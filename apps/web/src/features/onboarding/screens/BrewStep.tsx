@@ -7,8 +7,9 @@ import { Banner } from '@brewday/ui/components/banner';
 import { Button } from '@brewday/ui/components/button';
 import { ChipGroup } from '@brewday/ui/components/chip-group';
 import { Loaded } from '@brewday/ui/components/loaded';
-import { NumberField } from '@brewday/ui/components/number-field';
 import { Loading } from '@brewday/ui/components/skeleton';
+import { TimeField } from '@brewday/ui/components/time-field';
+import { shortTime, spokenTime } from '@brewday/ui/lib/duration';
 import { useId, useState } from 'react';
 
 import type { BrewMethod, Settings } from '../../../contracts';
@@ -104,7 +105,11 @@ function BrewForm({ settings, methods }: { settings: Settings; methods: BrewMeth
       <ChipGroup
         label="Your usual method"
         options={[
-          ...methods.map((m) => ({ value: m.id, label: `${m.name}, ${m.minutes} min` })),
+          ...methods.map((m) => ({
+            value: m.id,
+            label: `${m.name}, ${shortTime(m.minutes)}`,
+            spokenLabel: `${m.name}, ${spokenTime(m.minutes)}`,
+          })),
           { value: NEW_METHOD, label: 'Another method' },
         ]}
         value={methodChoice}
@@ -118,14 +123,12 @@ function BrewForm({ settings, methods }: { settings: Settings; methods: BrewMeth
             required
             onValueChange={(v) => dispatch({ type: 'SET_BREW', patch: { newMethodName: v } })}
           />
-          <NumberField
-            label="Minutes it takes"
-            value={brew.newMethodMinutes}
+          <TimeField
+            label="Time it takes"
+            minutes={brew.newMethodMinutes}
             min={1}
             max={60}
-            unit="min"
-            unitLabel="minutes"
-            onValueChange={(v) => dispatch({ type: 'SET_BREW', patch: { newMethodMinutes: v } })}
+            onMinutesChange={(v) => dispatch({ type: 'SET_BREW', patch: { newMethodMinutes: v } })}
           />
         </div>
       ) : null}

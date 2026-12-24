@@ -5,6 +5,7 @@
  */
 import { useId } from 'react';
 
+import { Duration } from '@brewday/ui/components/duration';
 import { CheckIcon } from '@brewday/ui/components/icons';
 import { cn } from '@brewday/ui/lib/utils';
 
@@ -56,7 +57,10 @@ export function MethodChecklist({
               </span>
               <span>
                 {m.name}
-                <span className="text-text-muted"> · {m.minutes} min</span>
+                <span className="text-text-muted">
+                  {' · '}
+                  <Duration minutes={m.minutes} />
+                </span>
               </span>
             </label>
           );

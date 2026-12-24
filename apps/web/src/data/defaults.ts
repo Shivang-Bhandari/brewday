@@ -15,9 +15,10 @@ export const DEFAULT_SETTINGS: Omit<Settings, 'id' | 'createdAt' | 'updatedAt'> 
   onboardingDone: false,
 };
 
+/** Part minutes are fine: 2.5 is 2:30. */
 export const DEFAULT_METHODS: ReadonlyArray<Pick<BrewMethod, 'name' | 'minutes'>> = [
-  { name: 'Pour-over', minutes: 12 },
-  { name: 'AeroPress', minutes: 5 },
+  { name: 'Pour-over', minutes: 3.5 },
+  { name: 'AeroPress', minutes: 2.5 },
 ];
 
 export const DEFAULT_GRAMS_TOTAL = 250;

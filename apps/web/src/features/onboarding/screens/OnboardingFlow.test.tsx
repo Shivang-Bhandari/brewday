@@ -306,15 +306,15 @@ describe('step 1 and 2 details', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Method name' }), {
       target: { value: 'French press' },
     });
-    await click('Increase Minutes it takes');
+    await click('Increase Time it takes');
     expect(unnamedControls()).toEqual([]);
     await click('Next');
     await heading1('Add your coffees');
     const methods = await env.db.methods.toArray();
     const press = methods.find((m) => m.name === 'French press');
-    expect(press?.minutes).toBe(6);
+    expect(press?.minutes).toBe(5.5);
     const settings = (await env.db.settings.toArray())[0];
-    expect(settings).toMatchObject({ defaultMethodId: press?.id, defaultBrewMinutes: 6 });
+    expect(settings).toMatchObject({ defaultMethodId: press?.id, defaultBrewMinutes: 5.5 });
   });
 
   it('starts with one coffee, passing over the ranking both ways', async () => {

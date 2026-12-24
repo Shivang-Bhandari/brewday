@@ -373,7 +373,7 @@ describe('swap sheet', () => {
     });
     await waitFor(async () => {
       const day = await h.db.dayPlans.where('date').equals(TODAY).first();
-      expect(day?.brewMinutes).toBe(5); // AeroPress, the quicker of the two seeded methods
+      expect(day?.brewMinutes).toBe(2.5); // AeroPress, the quicker of the two seeded methods
     });
     expect(await findCard(others[0]?.name ?? '')).toBeTruthy();
     expect(within(card(others[0]?.name ?? '')).getByText(/^AeroPress, 15 g$/)).toBeTruthy();
@@ -387,7 +387,8 @@ describe('swap sheet', () => {
     const b = await addRested('Ethiopia Guji', { gramsTotal: 100 });
     await h.cmd.addBag({ roastLevel: 'medium', name: 'Too Fresh', roastDate: '2026-12-13' }); // resting
     await addRested('In The Freezer', { storage: 'frozen' });
-    await addRested('Slow Only', { methodIds: [pourOver.id] }); // 12 min > 10 min today
+    await addRested('Slow Only', { methodIds: [pourOver.id] }); // 3:30 does not fit 2:30
+    await h.cmd.setDayPlan(TODAY, { brewMinutes: 2.5 });
     const c = await addRested('Colombia Huila');
     await h.planner.replan('manual');
     await h.cmd.swap(TODAY, 0, a.id); // pin today's cup on Kenya AA
@@ -415,7 +416,7 @@ describe('swap sheet', () => {
         .map((x) => x.textContent),
     ).toEqual([
       'In The FreezerIn the freezer',
-      'Slow OnlyTakes longer than the 10 minutes set for today',
+      'Slow OnlyTakes longer than the 2 minutes 30 seconds set for today',
     ]);
 
     // Escape closes the sheet and changes nothing.
